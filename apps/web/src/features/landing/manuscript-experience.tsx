@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/verse/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ManuscriptFolio } from "@/features/landing/manuscript-folio";
 import { HankoSeal } from "@/features/landing/paper-grain";
+import { AmbientSnowfall } from "@/features/landing/ambient-snowfall";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -339,6 +340,9 @@ export function ManuscriptExperience() {
 
       {/* Pinned Full-Viewport Split Spread Stage */}
       <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col lg:grid lg:grid-cols-12">
+        {/* Quiet Warm-Ivory Atmospheric Snowfall Behind Manuscript & Copy */}
+        <AmbientSnowfall className="z-[1]" />
+
         {/* Left Folio Act Progress Thread (Desktop) */}
         <aside
           aria-label="Story Acts"
@@ -376,7 +380,7 @@ export function ManuscriptExperience() {
         </aside>
 
         {/* LEFT STAGE — Full-Height Manuscript Canvas */}
-        <div className="relative flex-1 min-h-0 lg:col-span-7 xl:col-span-8 flex items-center justify-center pt-16 lg:pt-12 pb-4 lg:pb-8 px-5 lg:pl-16 lg:pr-6">
+        <div className="relative z-10 flex-1 min-h-0 lg:col-span-7 xl:col-span-8 flex items-center justify-center pt-16 lg:pt-12 pb-4 lg:pb-8 px-5 lg:pl-16 lg:pr-6">
           <ManuscriptFolio ref={rigRef} />
         </div>
 
