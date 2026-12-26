@@ -7,7 +7,13 @@ import type {
 } from "@verse/shared-types";
 import { DEFAULT_CAPABILITIES_BY_MODE } from "@verse/shared-types";
 
-export const SEED_USER: UserProfile = {
+/**
+ * Isolated mock sample data used exclusively during Phase 1 (Frontend Foundation).
+ * Do not import directly from UI components — consume via `@/lib/api/verse-api`
+ * or `useVerseStore` so Phase 2 can swap cleanly to NestJS `/api/v1`.
+ */
+
+export const MOCK_USER: UserProfile = {
   id: "usr-ren-takahashi",
   email: "ren@aurialedge.studio",
   displayName: "Ren Takahashi",
@@ -20,7 +26,7 @@ export const SEED_USER: UserProfile = {
   onboardingCompleted: true,
 };
 
-export const PROJECT_TEMPLATES: ProjectTemplate[] = [
+export const MOCK_TEMPLATES: ProjectTemplate[] = [
   {
     id: "tpl-cyberpunk-noir",
     title: "Cyberpunk Noir",
@@ -67,7 +73,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   },
 ];
 
-export const SEED_PROJECTS: ProjectSummary[] = [
+export const MOCK_PROJECTS: ProjectSummary[] = [
   {
     id: "prj-neon-reverie",
     title: "Neon Reverie",
@@ -172,7 +178,7 @@ export const SEED_PROJECTS: ProjectSummary[] = [
   },
 ];
 
-export const SEED_INVITATIONS: ProjectInvitation[] = [
+export const MOCK_INVITATIONS: ProjectInvitation[] = [
   {
     id: "inv-kuro-signal",
     projectId: "prj-kuro-signal",
@@ -199,7 +205,7 @@ export const SEED_INVITATIONS: ProjectInvitation[] = [
   },
 ];
 
-export const SEED_ACTIVITY: ActivityItem[] = [
+export const MOCK_ACTIVITY: ActivityItem[] = [
   {
     id: "act-1",
     projectId: "prj-neon-reverie",

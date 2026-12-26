@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useParams } from "next/navigation";
+import { usePathname, useParams, useRouter } from "next/navigation";
 import {
   BookOpen,
+  ChevronsUpDown,
   Compass,
   FolderKanban,
   Globe2,
@@ -14,12 +15,21 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Search,
   Settings,
   Sparkles,
   Users,
   X,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useVerseStore } from "@/stores/verse-store";
 import { VerseLogo } from "@/components/verse/verse-logo";
 import { ThemeToggle } from "@/components/verse/theme-toggle";
@@ -50,6 +60,7 @@ const WORKSPACE_NAV: NavItem[] = [
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const params = useParams<{ projectId: string }>();
   const projectId = params.projectId;
   const projects = useVerseStore((s) => s.projects);
@@ -145,25 +156,51 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        {/* Active Project Card */}
+        {/* Active Project Switcher Card */}
         {project && !collapsed && (
           <div className="px-3 pt-3 pb-2 border-b border-line">
-            <div className="flex items-center gap-2.5">
-              <img
-                src={project.coverImage}
-                alt={project.title}
-                className="h-10 w-8 rounded object-cover border border-line-default shrink-0"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-fg truncate">
-                  {project.title}
-                </p>
-                <p className="text-[11px] text-fg-muted truncate">
-                  {project.genre} · {project.readingDirection}
-                </p>
-              </div>
-            </div>
-            <div className="mt-2.5">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="w-full flex items-center gap-2.5 rounded-md p-1.5 -mx-1.5 hover:bg-subtle/70 transition-colors text-left cursor-pointer">
+                  <img
+                    src={project.coverImage}
+                    alt={project.title}
+                    className="h-10 w-8 rounded object-cover border border-line-default shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-fg truncate">
+                      {project.title}
+                    </p>
+                    <p className="text-[11px] text-fg-muted truncate">
+                      {project.genre} · {project.readingDirection}
+                    </p>
+                  </div>
+                  <ChevronsUpDown className="h-3.5 w-3.5 text-fg-muted shrink-0" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-[220px]">
+                <DropdownMenuLabel>Switch project</DropdownMenuLabel>
+                {projects.map((p) => (
+                  <DropdownMenuItem
+                    key={p.id}
+                    onSelect={() => router.push(`/projects/${p.id}`)}
+                  >
+                    <img
+                      src={p.coverImage}
+                      alt={p.title}
+                      className="h-6 w-5 rounded object-cover shrink-0"
+                    />
+                    <span className="truncate flex-1">{p.title}</span>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => router.push("/projects/new")}>
+                  <Plus className="h-3.5 w-3.5 text-accent" />
+                  Create new project
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="mt-2">
               <CreationModeBadge mode={project.creationMode} className="w-full justify-center py-1" />
             </div>
           </div>

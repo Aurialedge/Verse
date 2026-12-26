@@ -15,7 +15,10 @@ import {
   CREATION_MODE_META,
   CreationModeBadge,
 } from "@/components/verse/creation-mode-badge";
+import { CreationModeCard } from "@/components/verse/creation-mode-card";
 import { AiCapabilityMatrix } from "@/components/verse/ai-capability-matrix";
+import { ConfirmDialog } from "@/components/verse/confirm-dialog";
+import { AutosaveIndicator } from "@/components/verse/autosave-indicator";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -40,7 +43,9 @@ export default function ProjectSettingsPage() {
   const [caps, setCaps] = React.useState<AiCapabilityMap>(
     project?.aiCapabilities ?? DEFAULT_CAPABILITIES_BY_MODE.LIMITED_AI
   );
-  const [confirmDelete, setConfirmDelete] = React.useState("");
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [pendingMode, setPendingMode] = React.useState<CreationMode | null>(null);
+  const [saveStatus, setSaveStatus] = React.useState<"saved" | "saving">("saved");
 
   React.useEffect(() => {
     if (!project) return;
@@ -59,6 +64,7 @@ export default function ProjectSettingsPage() {
   }
 
   const handleSave = () => {
+    setSaveStatus("saving");
     updateProject(project.id, {
       title: title.trim() || project.title,
       description: description.trim(),
@@ -70,21 +76,42 @@ export default function ProjectSettingsPage() {
           ? caps
           : { ...DEFAULT_CAPABILITIES_BY_MODE[mode] },
     });
-    toast.success("Project settings saved (preview state)");
-  };
-
-  const handleDelete = () => {
-    if (confirmDelete.trim() !== project.title) {
-      toast.error("Project title does not match.");
-      return;
-    }
-    deleteProject(project.id);
-    toast.success(`Deleted "${project.title}"`);
-    router.push("/dashboard");
+    setTimeout(() => setSaveStatus("saved"), 250);
+    toast.success("Project settings saved (local preview state)");
   };
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-8 lg:px-8 space-y-8">
+      <ConfirmDialog
+        open={Boolean(pendingMode)}
+        onOpenChange={(open) => !open && setPendingMode(null)}
+        variant="primary"
+        title={`Switch to ${pendingMode ? CREATION_MODE_META[pendingMode].label : ""}?`}
+        description="Existing story, character, and visual content is never deleted when changing modes. Once the backend connects in Phase 2/4, this transition is recorded in audit_logs and cancels disallowed queued AI jobs."
+        confirmLabel="Switch mode"
+        onConfirm={() => {
+          if (!pendingMode) return;
+          setMode(pendingMode);
+          setCaps({ ...DEFAULT_CAPABILITIES_BY_MODE[pendingMode] });
+          setPendingMode(null);
+          toast.info("Mode updated — click Save Changes to apply");
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`Delete "${project.title}"?`}
+        description="This permanently removes the project and its metadata from your workspace."
+        confirmLabel="Delete project"
+        requireMatchText={project.title}
+        onConfirm={() => {
+          deleteProject(project.id);
+          toast.success(`Deleted "${project.title}"`);
+          router.push("/dashboard");
+        }}
+      />
+
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div>
           <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-fg-muted">
@@ -94,10 +121,13 @@ export default function ProjectSettingsPage() {
             Settings & AI Policy
           </h1>
         </div>
-        <Button onClick={handleSave}>
-          <Save className="h-3.5 w-3.5" />
-          Save Changes
-        </Button>
+        <div className="flex items-center gap-3">
+          <AutosaveIndicator status={saveStatus} />
+          <Button onClick={handleSave}>
+            <Save className="h-3.5 w-3.5" />
+            Save Changes
+          </Button>
+        </div>
       </div>
 
       {/* General Settings */}
@@ -132,7 +162,7 @@ export default function ProjectSettingsPage() {
         </div>
         <div className="space-y-1.5">
           <Label>Reading Direction</Label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {(["RTL", "LTR"] as ReadingDirection[]).map((dir) => (
               <button
                 key={dir}
@@ -154,12 +184,11 @@ export default function ProjectSettingsPage() {
 
       {/* Creation Mode & AI Capabilities */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-fg">Creation Mode</h2>
             <p className="text-xs text-fg-secondary mt-0.5">
-              Existing content is never deleted when switching modes. In Phase 2,
-              mode transitions are audited and cancel disallowed queued jobs.
+              Existing content is preserved across mode transitions.
             </p>
           </div>
           <CreationModeBadge mode={mode} />
@@ -167,35 +196,17 @@ export default function ProjectSettingsPage() {
 
         <div className="grid gap-3 md:grid-cols-3">
           {(["CREATOR", "LIMITED_AI", "AI_ASSISTANCE"] as CreationMode[]).map(
-            (m) => {
-              const meta = CREATION_MODE_META[m];
-              const Icon = meta.icon;
-              const active = mode === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    setMode(m);
-                    setCaps({ ...DEFAULT_CAPABILITIES_BY_MODE[m] });
-                  }}
-                  className={cn(
-                    "rounded-[10px] border p-4 text-left transition-all cursor-pointer",
-                    active
-                      ? "border-accent bg-accent-soft/60"
-                      : "border-line bg-surface hover:border-line-strong"
-                  )}
-                >
-                  <Icon className="h-4 w-4 text-fg" />
-                  <p className="mt-2.5 text-sm font-semibold text-fg">
-                    {meta.label}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-fg-secondary">
-                    {meta.tagline}
-                  </p>
-                </button>
-              );
-            }
+            (m) => (
+              <CreationModeCard
+                key={m}
+                mode={m}
+                compact
+                selected={mode === m}
+                onSelect={(next) => {
+                  if (next !== mode) setPendingMode(next);
+                }}
+              />
+            )
           )}
         </div>
 
@@ -203,32 +214,20 @@ export default function ProjectSettingsPage() {
       </section>
 
       {/* Danger Zone */}
-      <section className="rounded-[12px] border border-danger/30 bg-danger-soft/30 p-6 space-y-4">
+      <section className="rounded-[12px] border border-danger/30 bg-danger-soft/30 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <AlertTriangle className="h-4 w-4 text-danger mt-0.5 shrink-0" />
           <div>
             <h2 className="text-sm font-semibold text-danger">Danger Zone</h2>
             <p className="text-xs text-fg-secondary mt-0.5">
-              Type <strong className="text-fg">{project.title}</strong> to
-              permanently remove this project from your workspace.
+              Permanently delete <strong className="text-fg">{project.title}</strong> and its metadata.
             </p>
           </div>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2.5 max-w-md">
-          <Input
-            value={confirmDelete}
-            onChange={(e) => setConfirmDelete(e.target.value)}
-            placeholder={project.title}
-          />
-          <Button
-            variant="danger"
-            onClick={handleDelete}
-            disabled={confirmDelete.trim() !== project.title}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete
-          </Button>
-        </div>
+        <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
+          <Trash2 className="h-3.5 w-3.5" />
+          Delete Project
+        </Button>
       </section>
     </div>
   );

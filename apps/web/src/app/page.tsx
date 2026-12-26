@@ -64,6 +64,7 @@ const WORKFLOW_STEPS = [
 
 const SHOWCASE_WORKS = [
   {
+    id: "prj-neon-reverie",
     title: "Neon Reverie",
     genre: "Sci-Fi Noir",
     mode: "LIMITED_AI" as CreationMode,
@@ -72,6 +73,7 @@ const SHOWCASE_WORKS = [
     image: "/images/cover-neon-reverie.jpg",
   },
   {
+    id: "prj-ashen-crown",
     title: "Ashen Crown",
     genre: "Dark Fantasy",
     mode: "AI_ASSISTANCE" as CreationMode,
@@ -80,6 +82,7 @@ const SHOWCASE_WORKS = [
     image: "/images/cover-ashen-crown.jpg",
   },
   {
+    id: "prj-glass-harbor",
     title: "Glass Harbor",
     genre: "Slice of Life",
     mode: "CREATOR" as CreationMode,
@@ -427,8 +430,8 @@ export default function LandingPage() {
           <div className="grid gap-6 md:grid-cols-3">
             {SHOWCASE_WORKS.map((work) => (
               <Link
-                key={work.title}
-                href="/dashboard"
+                key={work.id}
+                href={`/projects/${work.id}`}
                 className="group overflow-hidden rounded-[12px] border border-line bg-surface transition-all hover:border-line-strong"
               >
                 <div className="relative aspect-[3/4] overflow-hidden bg-elevated">

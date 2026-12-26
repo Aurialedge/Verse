@@ -19,7 +19,9 @@ import {
   type ReadingDirection,
 } from "@verse/shared-types";
 import { useVerseStore } from "@/stores/verse-store";
-import { PROJECT_TEMPLATES } from "@/lib/seed-data";
+import { apiBootstrap } from "@/lib/api/verse-api";
+import { CreationModeCard } from "@/components/verse/creation-mode-card";
+import { Upload } from "lucide-react";
 import { VerseLogo } from "@/components/verse/verse-logo";
 import { ThemeToggle } from "@/components/verse/theme-toggle";
 import {
@@ -64,7 +66,7 @@ function WizardInner() {
 
   const templateId = params.get("template");
   const modeParam = params.get("mode") as CreationMode | null;
-  const tpl = PROJECT_TEMPLATES.find((t) => t.id === templateId);
+  const tpl = apiBootstrap.getProjectTemplates().find((t) => t.id === templateId);
 
   const [step, setStep] = React.useState(1);
   const [title, setTitle] = React.useState("");
@@ -93,7 +95,28 @@ function WizardInner() {
     setAiCapabilities({ ...DEFAULT_CAPABILITIES_BY_MODE[mode] });
   };
 
-  const canAdvance = step === 1 ? title.trim().length >= 2 : true;
+  const [titleError, setTitleError] = React.useState("");
+
+  const handleCoverUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("Please upload a PNG, JPG, or WebP cover image.");
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error("Cover image must be under 4 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setCoverImage(reader.result);
+        toast.success("Custom cover loaded (preview state)");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleCreate = () => {
     if (title.trim().length < 2) {
@@ -147,7 +170,13 @@ function WizardInner() {
                 <li className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => (s.id < step || canAdvance) && setStep(s.id)}
+                    onClick={() => {
+                      if (s.id > 1 && title.trim().length < 2) {
+                        setTitleError("Enter at least 2 characters for your project title.");
+                        return;
+                      }
+                      setStep(s.id);
+                    }}
                     className={cn(
                       "flex h-7 w-7 items-center justify-center rounded-full border text-xs font-mono transition-colors cursor-pointer",
                       done
@@ -195,9 +224,15 @@ function WizardInner() {
                   id="title"
                   autoFocus
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (titleError && e.target.value.trim().length >= 2) setTitleError("");
+                  }}
                   placeholder="e.g. Echoes of Meridian"
                 />
+                {titleError && (
+                  <p className="text-xs text-danger">{titleError}</p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -251,7 +286,19 @@ function WizardInner() {
               </div>
 
               <div className="space-y-2">
-                <Label>Cover artwork preset</Label>
+                <div className="flex items-center justify-between">
+                  <Label>Cover artwork</Label>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] font-medium text-accent hover:underline cursor-pointer">
+                    <Upload className="h-3 w-3" />
+                    Upload custom
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleCoverUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
                 <div className="grid grid-cols-4 gap-2.5">
                   {COVER_PRESETS.map((preset) => (
                     <button
@@ -321,44 +368,14 @@ function WizardInner() {
 
             <div className="grid gap-4 md:grid-cols-3">
               {(["CREATOR", "LIMITED_AI", "AI_ASSISTANCE"] as CreationMode[]).map(
-                (m) => {
-                  const meta = CREATION_MODE_META[m];
-                  const Icon = meta.icon;
-                  const active = creationMode === m;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => handleModeSelect(m)}
-                      className={cn(
-                        "flex flex-col rounded-[12px] border p-5 text-left transition-all cursor-pointer",
-                        active
-                          ? "border-accent bg-accent-soft/50 ring-1 ring-accent/30"
-                          : "border-line bg-surface hover:border-line-strong"
-                      )}
-                    >
-                      <div className="flex items-center justify-between w-full mb-4">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-line-default bg-elevated text-fg">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        {active && (
-                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
-                            <Check className="h-3 w-3" />
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="font-display text-base font-semibold text-fg">
-                        {meta.label}
-                      </h3>
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-fg-muted mt-0.5">
-                        {meta.tagline}
-                      </p>
-                      <p className="mt-3 text-xs text-fg-secondary leading-relaxed flex-1">
-                        {meta.description}
-                      </p>
-                    </button>
-                  );
-                }
+                (m) => (
+                  <CreationModeCard
+                    key={m}
+                    mode={m}
+                    selected={creationMode === m}
+                    onSelect={handleModeSelect}
+                  />
+                )
               )}
             </div>
           </div>
@@ -453,8 +470,13 @@ function WizardInner() {
 
           {step < 4 ? (
             <Button
-              disabled={!canAdvance}
-              onClick={() => setStep((s) => Math.min(4, s + 1))}
+              onClick={() => {
+                if (step === 1 && title.trim().length < 2) {
+                  setTitleError("Enter at least 2 characters for your project title.");
+                  return;
+                }
+                setStep((s) => Math.min(4, s + 1));
+              }}
             >
               Continue
               <ArrowRight className="h-4 w-4" />

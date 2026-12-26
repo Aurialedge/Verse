@@ -12,19 +12,11 @@ import type {
   UserProfile,
 } from "@verse/shared-types";
 import { DEFAULT_CAPABILITIES_BY_MODE } from "@verse/shared-types";
-import {
-  SEED_ACTIVITY,
-  SEED_INVITATIONS,
-  SEED_PROJECTS,
-  SEED_USER,
-} from "@/lib/seed-data";
+import { apiBootstrap } from "@/lib/api/verse-api";
 import { getInitials, slugify } from "@/lib/utils";
 
-/**
- * Typed client-side workspace store for Phase 1 (Frontend Foundation).
- * All mutations mirror the /api/v1 contract so Phase 2 can swap directly
- * to NestJS + PostgreSQL persistence via TanStack Query without refactoring UI.
- */
+const seed = apiBootstrap.getSeedState();
+
 interface VerseWorkspaceState {
   isAuthenticated: boolean;
   user: UserProfile | null;
@@ -53,20 +45,22 @@ interface VerseWorkspaceState {
     worldName: string;
     worldSetting: string;
   }) => ProjectSummary;
+  duplicateProject: (projectId: string) => ProjectSummary | null;
   updateProject: (projectId: string, patch: Partial<ProjectSummary>) => void;
   deleteProject: (projectId: string) => void;
 
   respondInvitation: (id: string, status: "ACCEPTED" | "DECLINED") => void;
+  resetPreviewData: () => void;
 }
 
 export const useVerseStore = create<VerseWorkspaceState>()(
   persist(
     (set, get) => ({
       isAuthenticated: true,
-      user: SEED_USER,
-      projects: SEED_PROJECTS,
-      invitations: SEED_INVITATIONS,
-      activity: SEED_ACTIVITY,
+      user: seed.user,
+      projects: seed.projects,
+      invitations: seed.invitations,
+      activity: seed.activity,
       commandPaletteOpen: false,
       sidebarCollapsed: false,
 
@@ -79,14 +73,14 @@ export const useVerseStore = create<VerseWorkspaceState>()(
           isAuthenticated: true,
           user: state.user
             ? { ...state.user, email }
-            : { ...SEED_USER, email },
+            : { ...seed.user, email },
         })),
 
       signup: (displayName, email) =>
         set({
           isAuthenticated: true,
           user: {
-            ...SEED_USER,
+            ...seed.user,
             id: `usr-${Date.now()}`,
             displayName,
             email,
@@ -103,7 +97,7 @@ export const useVerseStore = create<VerseWorkspaceState>()(
         })),
 
       createProject: (input) => {
-        const currentUser = get().user ?? SEED_USER;
+        const currentUser = get().user ?? seed.user;
         const id = `prj-${slugify(input.title)}-${Date.now().toString(36)}`;
         const now = new Date().toISOString();
         const project: ProjectSummary = {
@@ -173,14 +167,57 @@ export const useVerseStore = create<VerseWorkspaceState>()(
         return project;
       },
 
-      updateProject: (projectId, patch) =>
+      duplicateProject: (projectId) => {
+        const source = get().projects.find((p) => p.id === projectId);
+        if (!source) return null;
+        const now = new Date().toISOString();
+        const copy: ProjectSummary = {
+          ...source,
+          id: `prj-${slugify(source.title)}-copy-${Date.now().toString(36)}`,
+          title: `${source.title} (Copy)`,
+          slug: `${source.slug}-copy`,
+          createdAt: now,
+          updatedAt: now,
+        };
         set((state) => ({
-          projects: state.projects.map((p) =>
-            p.id === projectId
-              ? { ...p, ...patch, updatedAt: new Date().toISOString() }
-              : p
-          ),
-        })),
+          projects: [copy, ...state.projects],
+        }));
+        return copy;
+      },
+
+      updateProject: (projectId, patch) =>
+        set((state) => {
+          const prev = state.projects.find((p) => p.id === projectId);
+          const currentUser = state.user ?? seed.user;
+          const now = new Date().toISOString();
+          const modeChanged =
+            prev && patch.creationMode && prev.creationMode !== patch.creationMode;
+
+          const newActivity: ActivityItem[] = modeChanged
+            ? [
+                {
+                  id: `act-${Date.now()}`,
+                  projectId,
+                  projectTitle: prev.title,
+                  actorName: currentUser.displayName,
+                  actorInitials: getInitials(currentUser.displayName) || "CR",
+                  actorColor: currentUser.avatarColor,
+                  action: "switched creation mode to",
+                  target: patch.creationMode!.replace("_", " "),
+                  timestamp: now,
+                  category: "policy",
+                },
+                ...state.activity,
+              ]
+            : state.activity;
+
+          return {
+            projects: state.projects.map((p) =>
+              p.id === projectId ? { ...p, ...patch, updatedAt: now } : p
+            ),
+            activity: newActivity,
+          };
+        }),
 
       deleteProject: (projectId) =>
         set((state) => ({
@@ -248,6 +285,17 @@ export const useVerseStore = create<VerseWorkspaceState>()(
             invitations: updatedInvitations,
             projects: newProject ? [newProject, ...state.projects] : state.projects,
           };
+        });
+      },
+
+      resetPreviewData: () => {
+        const fresh = apiBootstrap.getSeedState();
+        set({
+          isAuthenticated: true,
+          user: fresh.user,
+          projects: fresh.projects,
+          invitations: fresh.invitations,
+          activity: fresh.activity,
         });
       },
     }),

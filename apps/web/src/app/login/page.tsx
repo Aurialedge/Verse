@@ -102,6 +102,20 @@ export default function LoginPage() {
           <ArrowRight className="h-4 w-4" />
         </Button>
 
+        <Button
+          type="button"
+          variant="secondary"
+          size="md"
+          className="w-full"
+          onClick={() => {
+            login("ren@aurialedge.studio");
+            toast.success("Entered Phase 1 demo workspace");
+            router.push("/dashboard");
+          }}
+        >
+          Continue with demo workspace
+        </Button>
+
         <p className="pt-2 text-center text-xs text-fg-secondary">
           New to VERSE?{" "}
           <Link href="/signup" className="text-accent font-medium hover:underline">
