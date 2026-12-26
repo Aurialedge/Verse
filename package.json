@@ -1,0 +1,21 @@
+{
+  "name": "verse-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VERSE — Collaborative AI-Powered Manga Creation Platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@verse/web",
+    "build": "npm run build --workspace=@verse/shared-types && npm run build --workspace=@verse/web",
+    "build:web": "npm run build --workspace=@verse/web",
+    "typecheck": "npm run typecheck --workspace=@verse/shared-types && npm run typecheck --workspace=@verse/web",
+    "lint": "npm run lint --workspace=@verse/web"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

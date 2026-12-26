@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ─── VERSE Design System Tokens ─── */
+:root {
+  --bg-canvas: #f7f7f9;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f2f2f6;
+  --bg-subtle: #e8e8ef;
+  --bg-paper: #ffffff;
+
+  --border-hairline: rgba(17, 17, 26, 0.08);
+  --border-default: rgba(17, 17, 26, 0.13);
+  --border-strong: rgba(17, 17, 26, 0.22);
+
+  --text-primary: #13131a;
+  --text-secondary: #525365;
+  --text-muted: #747589;
+  --text-inverse: #f9f9fb;
+
+  --accent-primary: #6741f5;
+  --accent-primary-hover: #5530de;
+  --accent-indigo: #4a5bd8;
+  --accent-soft: rgba(103, 65, 245, 0.1);
+
+  --mode-creator: #1b8257;
+  --mode-creator-soft: rgba(27, 130, 87, 0.1);
+  --mode-ai: #6741f5;
+  --mode-ai-soft: rgba(103, 65, 245, 0.1);
+  --mode-limited: #a86e10;
+  --mode-limited-soft: rgba(168, 110, 16, 0.1);
+
+  --status-danger: #c13745;
+  --status-danger-soft: rgba(193, 55, 69, 0.1);
+  --status-info: #2563eb;
+  --shadow-popover: 0 12px 32px -10px rgba(17, 17, 26, 0.16), 0 0 0 1px rgba(17, 17, 26, 0.08);
+}
+
+.dark {
+  --bg-canvas: #0b0b0f;
+  --bg-surface: #121218;
+  --bg-elevated: #191922;
+  --bg-subtle: #21212d;
+  --bg-paper: #16161e;
+
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-default: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.19);
+
+  --text-primary: #f3f2ee;
+  --text-secondary: #a1a2b3;
+  --text-muted: #727386;
+  --text-inverse: #0e0e14;
+
+  --accent-primary: #7c5cff;
+  --accent-primary-hover: #9176ff;
+  --accent-indigo: #5b6ef5;
+  --accent-soft: rgba(124, 92, 255, 0.14);
+
+  --mode-creator: #3fb984;
+  --mode-creator-soft: rgba(63, 185, 132, 0.13);
+  --mode-ai: #9a81ff;
+  --mode-ai-soft: rgba(143, 115, 255, 0.14);
+  --mode-limited: #e3a94b;
+  --mode-limited-soft: rgba(227, 169, 75, 0.14);
+
+  --status-danger: #e25b67;
+  --status-danger-soft: rgba(226, 91, 103, 0.14);
+  --status-info: #5b9cf5;
+  --shadow-popover: 0 16px 40px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-jp: var(--font-noto-sans-jp), sans-serif;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-subtle: var(--bg-subtle);
+  --color-paper: var(--bg-paper);
+
+  --color-line: var(--border-hairline);
+  --color-line-default: var(--border-default);
+  --color-line-strong: var(--border-strong);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-inverse: var(--text-inverse);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-accent-indigo: var(--accent-indigo);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-creator: var(--mode-creator);
+  --color-creator-soft: var(--mode-creator-soft);
+  --color-ai-mode: var(--mode-ai);
+  --color-ai-mode-soft: var(--mode-ai-soft);
+  --color-limited: var(--mode-limited);
+  --color-limited-soft: var(--mode-limited-soft);
+  --color-danger: var(--status-danger);
+  --color-danger-soft: var(--status-danger-soft);
+}
+
+* {
+  border-color: var(--border-hairline);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: rgba(124, 92, 255, 0.3);
+  color: var(--text-primary);
+}
+
+/* Subtle custom scrollbars for studio workspace panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* Subtle editorial grid & screentone texture utilities */
+.studio-grid {
+  background-image:
+    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.manga-screentone {
+  background-image: radial-gradient(currentColor 0.75px, transparent 0.75px);
+  background-size: 6px 6px;
+}
