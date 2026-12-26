@@ -14,7 +14,7 @@ export default function LandingPage() {
       <AmbientSnowfall fixed tone="dark" className="z-[1]" />
 
       {/* Continuous 6-Act Unfolding Manuscript Scroll Narrative */}
-      <div className="relative z-10">
+      <div className="relative z-20">
         <ManuscriptExperience />
       </div>
 
