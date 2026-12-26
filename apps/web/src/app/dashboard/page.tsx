@@ -292,7 +292,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex flex-wrap rounded-md border border-line-default bg-surface p-0.5 max-w-full">
+            <div className="inline-flex flex-wrap rounded-[3px] border border-line-default bg-surface p-0.5 max-w-full">
               {MODE_FILTERS.map((f) => (
                 <button
                   key={f.value}
@@ -333,7 +333,7 @@ export default function DashboardPage() {
               <option value="chapters">Sort: Most chapters</option>
             </select>
 
-            <div className="inline-flex flex-wrap rounded-md border border-line-default bg-surface p-0.5 max-w-full">
+            <div className="inline-flex flex-wrap rounded-[3px] border border-line-default bg-surface p-0.5 max-w-full">
               <button
                 aria-label="Grid view"
                 onClick={() => setViewMode("grid")}
@@ -406,10 +406,15 @@ export default function DashboardPage() {
                   {filteredProjects.map((project) => (
                     <div
                       key={project.id}
-                      className="group relative flex flex-col overflow-hidden rounded-[12px] border border-line bg-surface transition-all hover:border-line-strong hover:bg-elevated/40"
+                      className="group relative flex flex-col overflow-hidden rounded-[4px] border border-line bg-surface transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_18px_36px_-22px_rgba(0,0,0,0.65)]"
                     >
                       <Link href={`/projects/${project.id}`} className="flex flex-col flex-1">
-                        <div className="relative aspect-[3/3.4] overflow-hidden bg-elevated">
+                        <div className="relative aspect-[3/3.6] overflow-hidden bg-elevated">
+                          {/* Subtle Tankōbon book-spine crease shadow */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/45 via-white/10 to-transparent z-[2]"
+                          />
                           <img
                             src={project.coverImage}
                             alt={project.title}
@@ -507,10 +512,10 @@ export default function DashboardPage() {
                     </div>
                   ))}
 
-                  {/* Quick Create Bar — keeps grid balanced with no awkward orphan row */}
+                  {/* Quick Create Bar — styled like opening a blank manuscript */}
                   <Link
                     href="/projects/new"
-                    className="sm:col-span-2 lg:col-span-3 group flex items-center justify-between gap-4 rounded-[12px] border border-dashed border-line-default bg-surface/40 px-5 py-4 transition-colors hover:border-accent hover:bg-accent-soft/35"
+                    className="sm:col-span-2 lg:col-span-3 group flex items-center justify-between gap-4 rounded-[4px] border border-dashed border-line-strong bg-surface/50 px-5 py-4 transition-colors hover:border-accent hover:bg-accent-soft/40"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line-default bg-elevated text-fg-secondary group-hover:border-accent group-hover:text-accent transition-colors">

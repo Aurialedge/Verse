@@ -2,78 +2,99 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ─── VERSE Design System Tokens ─── */
+/* ─── VERSE Editorial Art-Book & Manga Manuscript Token System ─── */
+/* Palette: Sumi Ink · Warm B4 Paper · Graphite · Vermilion Hanko Red */
+
 :root {
-  --bg-canvas: #f7f7f9;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f2f2f6;
-  --bg-subtle: #e8e8ef;
-  --bg-paper: #ffffff;
+  /* Light Theme — Editorial Paper Studio */
+  --bg-canvas: #f4efe6;
+  --bg-surface: #fbf8f1;
+  --bg-elevated: #ece5d8;
+  --bg-subtle: #e3daca;
+  --bg-paper: #f8f4ea;
 
-  --border-hairline: rgba(17, 17, 26, 0.08);
-  --border-default: rgba(17, 17, 26, 0.13);
-  --border-strong: rgba(17, 17, 26, 0.22);
+  --border-hairline: rgba(22, 20, 18, 0.1);
+  --border-default: rgba(22, 20, 18, 0.16);
+  --border-strong: rgba(22, 20, 18, 0.3);
 
-  --text-primary: #13131a;
-  --text-secondary: #525365;
-  --text-muted: #747589;
-  --text-inverse: #f9f9fb;
+  --text-primary: #161412;
+  --text-secondary: #4e4942;
+  --text-muted: #766f66;
+  --text-inverse: #f7f3ea;
 
-  --accent-primary: #6741f5;
-  --accent-primary-hover: #5530de;
-  --accent-indigo: #4a5bd8;
-  --accent-soft: rgba(103, 65, 245, 0.1);
+  /* Signature Vermilion Hanko Stamp Accent */
+  --accent-primary: #b83223;
+  --accent-primary-hover: #9e271a;
+  --accent-indigo: #466385; /* authentic non-photo draft blue pencil */
+  --accent-soft: rgba(184, 50, 35, 0.09);
 
-  --mode-creator: #1b8257;
-  --mode-creator-soft: rgba(27, 130, 87, 0.1);
-  --mode-ai: #6741f5;
-  --mode-ai-soft: rgba(103, 65, 245, 0.1);
-  --mode-limited: #a86e10;
-  --mode-limited-soft: rgba(168, 110, 16, 0.1);
+  /* Creation Mode Tones — Restrained Print Inks */
+  --mode-creator: #265947;
+  --mode-creator-soft: rgba(38, 89, 71, 0.1);
+  --mode-ai: #3d5675;
+  --mode-ai-soft: rgba(61, 86, 117, 0.1);
+  --mode-limited: #9c6216;
+  --mode-limited-soft: rgba(156, 98, 22, 0.1);
 
-  --status-danger: #c13745;
-  --status-danger-soft: rgba(193, 55, 69, 0.1);
-  --status-info: #2563eb;
-  --shadow-popover: 0 12px 32px -10px rgba(17, 17, 26, 0.16), 0 0 0 1px rgba(17, 17, 26, 0.08);
+  --status-danger: #a8281c;
+  --status-danger-soft: rgba(168, 40, 28, 0.1);
+  --status-info: #3d5675;
+  --shadow-popover: 0 18px 42px -18px rgba(22, 20, 18, 0.25), 0 0 0 1px rgba(22, 20, 18, 0.12);
+
+  /* Physical Manuscript Paper Tokens */
+  --paper-stock: #f2ece1;
+  --paper-bright: #fbf8f1;
+  --paper-shade: #d9cfc0;
+  --paper-ink: #161412;
+  --paper-graphite: #5a554e;
+  --vermilion: #c63a2a;
 }
 
 .dark {
-  --bg-canvas: #0b0b0f;
-  --bg-surface: #121218;
-  --bg-elevated: #191922;
-  --bg-subtle: #21212d;
-  --bg-paper: #16161e;
+  /* Dark Theme — Nocturnal Mangaka Drafting Desk */
+  --bg-canvas: #0e0d0c;
+  --bg-surface: #151412;
+  --bg-elevated: #1e1c19;
+  --bg-subtle: #282521;
+  --bg-paper: #191714;
 
-  --border-hairline: rgba(255, 255, 255, 0.07);
-  --border-default: rgba(255, 255, 255, 0.11);
-  --border-strong: rgba(255, 255, 255, 0.19);
+  --border-hairline: rgba(242, 236, 225, 0.08);
+  --border-default: rgba(242, 236, 225, 0.14);
+  --border-strong: rgba(242, 236, 225, 0.26);
 
-  --text-primary: #f3f2ee;
-  --text-secondary: #a1a2b3;
-  --text-muted: #727386;
-  --text-inverse: #0e0e14;
+  --text-primary: #f2ece1;
+  --text-secondary: #aaa296;
+  --text-muted: #787168;
+  --text-inverse: #11100f;
 
-  --accent-primary: #7c5cff;
-  --accent-primary-hover: #9176ff;
-  --accent-indigo: #5b6ef5;
-  --accent-soft: rgba(124, 92, 255, 0.14);
+  --accent-primary: #d14534;
+  --accent-primary-hover: #df5646;
+  --accent-indigo: #7492b5;
+  --accent-soft: rgba(209, 69, 52, 0.14);
 
-  --mode-creator: #3fb984;
-  --mode-creator-soft: rgba(63, 185, 132, 0.13);
-  --mode-ai: #9a81ff;
-  --mode-ai-soft: rgba(143, 115, 255, 0.14);
-  --mode-limited: #e3a94b;
-  --mode-limited-soft: rgba(227, 169, 75, 0.14);
+  --mode-creator: #6fb092;
+  --mode-creator-soft: rgba(111, 176, 146, 0.13);
+  --mode-ai: #8fb1d9;
+  --mode-ai-soft: rgba(143, 177, 217, 0.13);
+  --mode-limited: #dfb069;
+  --mode-limited-soft: rgba(223, 176, 105, 0.13);
 
-  --status-danger: #e25b67;
-  --status-danger-soft: rgba(226, 91, 103, 0.14);
-  --status-info: #5b9cf5;
-  --shadow-popover: 0 16px 40px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --status-danger: #de5748;
+  --status-danger-soft: rgba(222, 87, 72, 0.14);
+  --status-info: #8fb1d9;
+  --shadow-popover: 0 22px 54px -16px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(242, 236, 225, 0.12);
+
+  --paper-stock: #f2ece1;
+  --paper-bright: #fbf8f1;
+  --paper-shade: #d5cab9;
+  --paper-ink: #161412;
+  --paper-graphite: #5a554e;
+  --vermilion: #c63a2a;
 }
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-display: var(--font-shippori-mincho), Georgia, serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --font-jp: var(--font-noto-sans-jp), sans-serif;
 
@@ -128,11 +149,10 @@ body {
 }
 
 ::selection {
-  background-color: rgba(124, 92, 255, 0.3);
+  background-color: rgba(198, 58, 42, 0.25);
   color: var(--text-primary);
 }
 
-/* Subtle custom scrollbars for studio workspace panels */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -144,22 +164,35 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-default);
-  border-radius: 9999px;
+  border-radius: 2px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--border-strong);
 }
 
-/* Subtle editorial grid & screentone texture utilities */
-.studio-grid {
+/* Physical uncoated paper noise overlay (lightweight SVG filter) */
+.paper-surface {
+  background-color: var(--paper-stock);
   background-image:
-    linear-gradient(to right, var(--border-hairline) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border-hairline) 1px, transparent 1px);
-  background-size: 40px 40px;
+    radial-gradient(rgba(22, 20, 18, 0.03) 1px, transparent 0),
+    linear-gradient(135deg, rgba(255, 252, 245, 0.55) 0%, rgba(213, 202, 185, 0.25) 100%);
+  background-size: 20px 20px, 100% 100%;
 }
 
-.manga-screentone {
-  background-image: radial-gradient(currentColor 0.75px, transparent 0.75px);
-  background-size: 6px 6px;
+/* 2.5D Manuscript Perspective Utilities */
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Subtle manga drafting desk vignette */
+.drafting-desk-bg {
+  background-color: #0e0d0c;
+  background-image:
+    radial-gradient(ellipse 75% 65% at 50% 42%, rgba(56, 48, 40, 0.42) 0%, rgba(14, 13, 12, 0.96) 72%, #090807 100%);
 }

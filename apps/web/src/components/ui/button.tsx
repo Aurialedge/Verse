@@ -4,25 +4,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[3px] text-sm font-medium tracking-[0.01em] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-40 cursor-pointer select-none",
   {
     variants: {
       variant: {
         primary:
-          "bg-accent text-white hover:bg-accent-hover shadow-[0_1px_0_0_rgba(255,255,255,0.16)_inset,0_2px_10px_-2px_rgba(124,92,255,0.45)]",
+          "bg-accent text-[#FBF8F1] hover:bg-accent-hover border border-accent-hover/40",
         secondary:
           "bg-elevated text-fg border border-line-default hover:bg-subtle hover:border-line-strong",
         outline:
-          "bg-transparent text-fg border border-line-default hover:bg-subtle/70 hover:border-line-strong",
-        ghost: "bg-transparent text-fg-secondary hover:text-fg hover:bg-subtle/70",
+          "bg-transparent text-fg border border-line-default hover:bg-subtle/60 hover:border-line-strong",
+        ink:
+          "bg-fg text-fg-inverse border border-fg hover:opacity-90",
+        ghost: "bg-transparent text-fg-secondary hover:text-fg hover:bg-subtle/60",
         danger:
-          "bg-danger-soft text-danger border border-danger/25 hover:bg-danger hover:text-white",
+          "bg-danger-soft text-danger border border-danger/30 hover:bg-danger hover:text-[#FBF8F1]",
       },
       size: {
         xs: "h-7 px-2.5 text-xs",
-        sm: "h-8 px-3 text-xs",
+        sm: "h-8 px-3.5 text-xs",
         md: "h-9 px-4 text-sm",
-        lg: "h-11 px-5 text-sm font-semibold",
+        lg: "h-11 px-6 text-sm font-medium",
         icon: "h-8 w-8 p-0",
         "icon-sm": "h-7 w-7 p-0",
       },

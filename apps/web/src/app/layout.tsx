@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, Space_Grotesk, JetBrains_Mono, Noto_Sans_JP } from "next/font/google";
+import {
+  Inter,
+  Shippori_Mincho,
+  JetBrains_Mono,
+  Noto_Sans_JP,
+} from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
@@ -9,10 +14,10 @@ const inter = Inter({
   display: "swap",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const shipporiMincho = Shippori_Mincho({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-space-grotesk",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-shippori-mincho",
   display: "swap",
 });
 
@@ -31,9 +36,9 @@ const notoSansJP = Noto_Sans_JP({
 });
 
 export const metadata: Metadata = {
-  title: "VERSE — Your imagination. Your universe. Your manga.",
+  title: "VERSE — Every universe begins with a blank page.",
   description:
-    "A collaborative creative studio for building fictional universes, writing manga scripts, crafting characters, composing panels, and choosing exactly how AI participates.",
+    "A collaborative manga creation studio built like a physical drafting table. Unfold worlds, craft characters, script chapters, and compose pages under Creator, Limited AI, or AI Assistance policies.",
 };
 
 export default function RootLayout({
@@ -45,7 +50,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${notoSansJP.variable}`}
+      className={`${inter.variable} ${shipporiMincho.variable} ${jetbrainsMono.variable} ${notoSansJP.variable}`}
     >
       <body className="min-h-screen bg-canvas text-fg antialiased">
         <Providers>{children}</Providers>

@@ -65,10 +65,10 @@ export function CreationModeBadge({
       variant={meta.variant}
       className={cn(
         overlay &&
-          "bg-[#0C0C12]/85 backdrop-blur-md shadow-sm border-white/15",
-        overlay && mode === "CREATOR" && "text-[#5DD39E] border-[#3FB984]/40",
-        overlay && mode === "AI_ASSISTANCE" && "text-[#B6A5FF] border-[#8F73FF]/45",
-        overlay && mode === "LIMITED_AI" && "text-[#F0BE69] border-[#E3A94B]/45",
+          "bg-[#100F0D]/88 backdrop-blur-md shadow-sm border-white/20",
+        overlay && mode === "CREATOR" && "text-[#8CD1B0] border-[#6FB092]/45",
+        overlay && mode === "AI_ASSISTANCE" && "text-[#A9C7EA] border-[#8FB1D9]/45",
+        overlay && mode === "LIMITED_AI" && "text-[#EBC486] border-[#DFB069]/45",
         className
       )}
       title={`${meta.label} — ${meta.policyNote}`}

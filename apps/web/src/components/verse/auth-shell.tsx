@@ -29,14 +29,14 @@ export function AuthShell({
         </div>
 
         <div className="relative z-10 max-w-md">
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#A896FF]">
-            Creative Control · Always
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#E88577]">
+            Creative Control · 原稿
           </p>
-          <blockquote className="mt-3 font-display text-2xl xl:text-3xl font-semibold leading-[1.2] tracking-[-0.02em] text-white">
+          <blockquote className="mt-3 font-display text-2xl xl:text-[32px] font-medium leading-[1.24] tracking-[-0.015em] text-[#FBF8F1]">
             &ldquo;Your imagination. Your universe. Your manga.&rdquo;
           </blockquote>
-          <p className="mt-3 text-sm text-white/70 leading-relaxed">
-            Whether you draw every line manually or selectively enable AI
+          <p className="mt-3 text-sm text-[#DDD5C7]/80 leading-relaxed">
+            Whether you ink every panel by hand or selectively enable AI
             backgrounds and continuity checks, your story always stays yours.
           </p>
         </div>

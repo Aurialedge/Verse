@@ -92,12 +92,12 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
             title={isCollapsed ? item.label : undefined}
             className={cn(
-              "group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
-              active
-                ? "bg-accent-soft text-fg"
-                : "text-fg-secondary hover:bg-subtle/70 hover:text-fg",
-              isCollapsed && "justify-center px-0"
-            )}
+            "group relative flex items-center gap-2.5 rounded-[3px] px-2.5 py-2 text-[13px] font-medium transition-colors",
+            active
+              ? "bg-accent-soft text-fg"
+              : "text-fg-secondary hover:bg-subtle/70 hover:text-fg",
+            isCollapsed && "justify-center px-0"
+          )}
           >
             {active && (
               <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-full bg-accent" />
