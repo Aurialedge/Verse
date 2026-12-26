@@ -30,7 +30,7 @@ export const ManuscriptFolio = React.forwardRef<HTMLDivElement>(
         <div
           className="folio-rig relative preserve-3d will-change-transform"
           style={{
-            width: "clamp(200px, min(28vw, 37vh), 355px)",
+            width: "clamp(210px, min(26vw, 44vh), 360px)",
             aspectRatio: "0.71 / 1", /* authentic Japanese B4 manga sheet ratio (257:364) */
           }}
         >
