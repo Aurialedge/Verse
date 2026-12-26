@@ -109,7 +109,7 @@ export function ManuscriptExperience() {
         // ─── ACT 2 (0.14 -> 0.32): Top Flap unfolds UP (World Map) ───
         tl.to(
           ".folio-rig",
-          { rotateX: 3, rotateY: 0, scale: 0.78, y: 112, duration: 1.4, ease: "power2.inOut" },
+          { rotateX: 3, rotateY: 0, scale: 0.78, y: 88, duration: 1.4, ease: "power2.inOut" },
           0.6
         )
           .to(".leaf-top", { rotateX: 0, duration: 1.4, ease: "power2.inOut" }, 0.6)
@@ -119,14 +119,14 @@ export function ManuscriptExperience() {
           .to(".act-copy-1", { opacity: 1, y: 0, pointerEvents: "auto", duration: 0.65 }, 1.15);
 
         // ─── ACT 3 (0.32 -> 0.50): Left Wing swings OPEN (Character Sheet) ───
-        tl.to(".folio-rig", { rotateY: 6, x: 54, scale: 0.82, y: 66, duration: 1.4, ease: "power2.inOut" }, 2.2)
+        tl.to(".folio-rig", { rotateY: 6, x: 54, scale: 0.78, y: 58, duration: 1.4, ease: "power2.inOut" }, 2.2)
           .to(".leaf-left", { rotateY: 0, opacity: 1, duration: 1.4, ease: "power2.inOut" }, 2.2)
           .to(".left-crease", { opacity: 0.22, duration: 1.1 }, 2.5)
           .to(".act-copy-1", { opacity: 0, y: -18, pointerEvents: "none", duration: 0.55 }, 2.2)
           .to(".act-copy-2", { opacity: 1, y: 0, pointerEvents: "auto", duration: 0.65 }, 2.75);
 
         // ─── ACT 4 (0.50 -> 0.67): Right Wing swings OPEN + Storyboard pencils ───
-        tl.to(".folio-rig", { rotateX: 2, rotateY: 0, x: 0, y: 58, scale: 0.72, duration: 1.4, ease: "power2.inOut" }, 3.8)
+        tl.to(".folio-rig", { rotateX: 2, rotateY: 0, x: 0, y: 52, scale: 0.72, duration: 1.4, ease: "power2.inOut" }, 3.8)
           .to(".leaf-right", { rotateY: 0, opacity: 1, duration: 1.4, ease: "power2.inOut" }, 3.8)
           .to(".right-crease", { opacity: 0.22, duration: 1.1 }, 4.1)
           .to(".layer-blank", { opacity: 0, duration: 0.7 }, 3.9)
@@ -135,21 +135,31 @@ export function ManuscriptExperience() {
           .to(".act-copy-3", { opacity: 1, y: 0, pointerEvents: "auto", duration: 0.65 }, 4.35);
 
         // ─── ACT 5 (0.67 -> 0.83): Collaboration red-pen marks & cursors ───
-        tl.to(".folio-rig", { rotateX: 0, scale: 0.78, y: 52, duration: 1.2, ease: "power2.inOut" }, 5.4)
+        tl.to(".folio-rig", { rotateX: 0, scale: 0.76, y: 46, duration: 1.2, ease: "power2.inOut" }, 5.4)
           .to(".layer-collab", { opacity: 1, duration: 0.7 }, 5.55)
           .from(".annotation-item", { y: 8, opacity: 0, stagger: 0.14, duration: 0.6 }, 5.65)
           .to(".act-copy-3", { opacity: 0, y: -18, pointerEvents: "none", duration: 0.55 }, 5.4)
           .to(".act-copy-4", { opacity: 1, y: 0, pointerEvents: "auto", duration: 0.65 }, 5.95);
 
-        // ─── ACT 6 (0.83 -> 1.0): Final Camera Push into Completed Manga Page ───
-        tl.to(".leaf-top, .leaf-left, .leaf-right", { opacity: 0.08, duration: 1.0 }, 7.0)
+        // ─── ACT 6 (0.83 -> 1.0): Art-Book Spread — Full-Height Manga Left, Copy Right ───
+        tl.to(".leaf-top, .leaf-left, .leaf-right", { opacity: 0.0, duration: 0.85 }, 7.0)
           .to(".layer-collab", { opacity: 0, duration: 0.55 }, 7.0)
-          .to(".layer-storyboard", { opacity: 0, duration: 0.75 }, 7.2)
-          .to(".layer-final", { opacity: 1, duration: 0.95 }, 7.25)
-          .to(".folio-rig", { scale: 0.96, x: 0, y: -52, rotateX: 0, rotateY: 0, duration: 1.4, ease: "power2.out" }, 7.0)
+          .to(".layer-storyboard", { opacity: 0, duration: 0.7 }, 7.15)
+          .to(".layer-final", { opacity: 1, duration: 0.9 }, 7.2)
+          .to(
+            ".folio-rig",
+            { scale: 1.38, x: "-19vw", y: 68, rotateX: 0, rotateY: 2, duration: 1.4, ease: "power2.out" },
+            7.0
+          )
           .from(".dialogue-bubble", { scale: 0.92, y: 6, opacity: 0, stagger: 0.12, duration: 0.65, ease: "power2.out" }, 7.75)
-          .to(".act-copy-4", { opacity: 0, y: -18, pointerEvents: "none", duration: 0.55 }, 7.0)
-          .to(".act-copy-5", { opacity: 1, y: 0, pointerEvents: "auto", duration: 0.75 }, 7.7);
+          .to(".act-copy-4", { opacity: 0, y: -18, pointerEvents: "none", duration: 0.5 }, 7.0)
+          .to(".caption-band-desktop", { opacity: 0, y: 12, duration: 0.5 }, 7.1)
+          .fromTo(
+            ".act6-side-panel",
+            { opacity: 0, x: 32, yPercent: -50 },
+            { opacity: 1, x: 0, yPercent: -50, pointerEvents: "auto", duration: 0.8, ease: "power2.out" },
+            7.55
+          );
       });
 
       // Mobile streamlined vertical manuscript progression
@@ -349,36 +359,74 @@ export function ManuscriptExperience() {
           })}
         </aside>
 
-        {/* Central Physical Manuscript Space */}
-        <div className="relative flex-1 flex items-center justify-center pt-14 pb-36 md:pb-24 px-5">
+        {/* Central Physical Manuscript Space — flex-1 guarantees separation from caption band */}
+        <div className="relative flex-1 min-h-0 flex items-center justify-center pt-16 sm:pt-20 pb-4 sm:pb-6 px-5">
           <ManuscriptFolio ref={rigRef} />
+
+          {/* Desktop Act VI Art-Book Side Panel — sits BESIDE the full-height manga page */}
+          <div className="act6-side-panel hidden lg:flex flex-col items-start justify-center absolute right-[6vw] xl:right-[9vw] top-1/2 w-[38vw] max-w-[450px] z-40 opacity-0 pointer-events-none">
+            <div className="flex items-center gap-3 mb-4">
+              <HankoSeal glyph="完" size="md" />
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#DF867B]">
+                {ACTS[5].kicker}
+              </span>
+            </div>
+            <h2 className="font-display text-4xl xl:text-[46px] font-medium tracking-[-0.025em] leading-[1.1] text-[#FBF8F1]">
+              Your imagination.
+              <br />
+              Your universe.
+              <br />
+              <span className="text-[#D14534]">Your manga.</span>
+            </h2>
+            <p className="mt-5 text-sm xl:text-[15px] text-[#C7BFAF] leading-relaxed">
+              {ACTS[5].body}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Button size="lg" asChild>
+                <Link href="/projects/new">
+                  Create your first universe
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="border-[#F2ECE1]/25 text-[#F2ECE1] hover:bg-[#F2ECE1]/10"
+                asChild
+              >
+                <Link href="/dashboard">Open studio</Link>
+              </Button>
+            </div>
+          </div>
         </div>
 
-        {/* Dynamic Editorial Act Captions (bottom-centered band, zero occlusion of paper) */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-[#090807] via-[#090807]/85 to-transparent pt-14 pb-7 px-5 lg:px-10">
-          <div className="relative mx-auto max-w-3xl min-h-[126px] sm:min-h-[118px] text-center">
+        {/* Dedicated Editorial Act Caption Band — Acts I–V on desktop, all Acts on mobile */}
+        <div className="caption-band-desktop relative z-30 shrink-0 border-t border-[#F2ECE1]/6 bg-[#090807]/92 backdrop-blur-sm px-5 sm:px-8 pt-5 pb-6 sm:pt-6 sm:pb-8">
+          <div className="relative mx-auto max-w-3xl grid items-center justify-items-center text-center">
             {ACTS.map((act, idx) => (
               <div
                 key={act.num}
-                className={`act-copy-${idx} absolute inset-x-0 bottom-0 flex flex-col items-center ${
+                className={`act-copy-${idx} col-start-1 row-start-1 w-full flex flex-col items-center px-2 ${
+                  idx === 5 ? "lg:hidden" : ""
+                } ${
                   idx === 0 ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
                 }`}
               >
-                <div className="flex items-center gap-2.5 mb-2">
+                <div className="flex items-center gap-2.5 mb-2.5">
                   <HankoSeal glyph={act.glyph} size="sm" />
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#DF867B]">
                     {act.kicker}
                   </span>
                 </div>
-                <h2 className="font-display text-2xl sm:text-3xl lg:text-[34px] font-medium tracking-[-0.02em] leading-[1.14] text-[#FBF8F1] lg:whitespace-nowrap">
+                <h2 className="font-display text-xl sm:text-3xl lg:text-[32px] font-medium tracking-[-0.02em] leading-[1.18] text-[#FBF8F1] lg:whitespace-nowrap">
                   {act.headline}
                 </h2>
-                <p className="mt-2 max-w-xl text-xs sm:text-[13px] text-[#C7BFAF] leading-relaxed">
+                <p className="mt-2.5 max-w-xl text-xs sm:text-[13.5px] text-[#C7BFAF] leading-relaxed">
                   {act.body}
                 </p>
 
                 {idx === 0 && (
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
                     <Button size="md" asChild>
                       <Link href="/dashboard">
                         Enter VERSE
@@ -397,16 +445,16 @@ export function ManuscriptExperience() {
                 )}
 
                 {idx === 5 && (
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
-                    <Button size="lg" asChild>
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-3 pointer-events-auto">
+                    <Button size="md" asChild>
                       <Link href="/projects/new">
                         Create your first universe
-                        <ArrowRight className="h-4 w-4" />
+                        <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>
                     <Button
                       variant="outline"
-                      size="lg"
+                      size="md"
                       className="border-[#F2ECE1]/25 text-[#F2ECE1] hover:bg-[#F2ECE1]/10"
                       asChild
                     >
