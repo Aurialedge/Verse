@@ -20,7 +20,15 @@ interface Flake {
  * Styled after quiet winter night scenes in seinen manga — subtle depth, gentle wind
  * sway, zero distraction from the unfolding manuscript, and paused under reduced motion.
  */
-export function AmbientSnowfall({ className = "" }: { className?: string }) {
+export function AmbientSnowfall({
+  className = "",
+  fixed = false,
+  tone,
+}: {
+  className?: string;
+  fixed?: boolean;
+  tone?: "dark" | "light";
+}) {
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
 
   React.useEffect(() => {
@@ -107,16 +115,22 @@ export function AmbientSnowfall({ className = "" }: { className?: string }) {
             continue;
           }
 
+          const isDark =
+            document.documentElement.classList.contains("dark") ||
+            canvas.dataset.tone === "dark";
+          const rgb = isDark ? "242, 236, 225" : "22, 20, 18";
+          const alphaBoost = isDark ? 1 : 0.45;
+
           if (f.layer === 2) {
             const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 2.1);
-            grad.addColorStop(0, `rgba(242, 236, 225, ${f.alpha})`);
-            grad.addColorStop(1, "rgba(242, 236, 225, 0)");
+            grad.addColorStop(0, `rgba(${rgb}, ${f.alpha * alphaBoost})`);
+            grad.addColorStop(1, `rgba(${rgb}, 0)`);
             ctx.fillStyle = grad;
             ctx.beginPath();
             ctx.arc(f.x, f.y, f.r * 2.1, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            ctx.fillStyle = `rgba(242, 236, 225, ${f.alpha})`;
+            ctx.fillStyle = `rgba(${rgb}, ${f.alpha * alphaBoost})`;
             ctx.beginPath();
             ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
             ctx.fill();
@@ -145,8 +159,9 @@ export function AmbientSnowfall({ className = "" }: { className?: string }) {
   return (
     <canvas
       ref={canvasRef}
+      data-tone={tone}
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 h-full w-full ${className}`}
+      className={`pointer-events-none ${fixed ? "fixed" : "absolute"} inset-0 h-full w-full ${className}`}
     />
   );
 }

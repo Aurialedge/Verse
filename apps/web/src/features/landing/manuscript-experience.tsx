@@ -10,7 +10,6 @@ import { ThemeToggle } from "@/components/verse/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { ManuscriptFolio } from "@/features/landing/manuscript-folio";
 import { HankoSeal } from "@/features/landing/paper-grain";
-import { AmbientSnowfall } from "@/features/landing/ambient-snowfall";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -300,9 +299,9 @@ export function ManuscriptExperience() {
   }
 
   return (
-    <div ref={trackRef} className="relative h-[540vh] w-full drafting-desk-bg text-[#F2ECE1]">
+    <div ref={trackRef} data-manuscript-track className="relative h-[540vh] w-full text-[#F2ECE1]">
       {/* Fixed Minimal Editorial Navigation */}
-      <header className="fixed top-0 inset-x-0 z-50 h-16 px-5 lg:px-10 flex items-center justify-between bg-gradient-to-b from-[#0E0D0C]/92 via-[#0E0D0C]/55 to-transparent">
+      <header className="fixed top-0 inset-x-0 z-50 h-16 px-5 lg:px-10 flex items-center justify-between bg-[#0E0D0C]/78 backdrop-blur-md border-b border-[#F2ECE1]/6">
         <Link href="/" className="[&>span>span:last-child]:text-[#F2ECE1]">
           <VerseLogo />
         </Link>
@@ -340,13 +339,10 @@ export function ManuscriptExperience() {
 
       {/* Pinned Full-Viewport Split Spread Stage */}
       <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col lg:grid lg:grid-cols-12">
-        {/* Quiet Warm-Ivory Atmospheric Snowfall Behind Manuscript & Copy */}
-        <AmbientSnowfall className="z-[1]" />
-
-        {/* Left Folio Act Progress Thread (Desktop) */}
+        {/* Left Folio Act Progress Thread (Desktop — scoped to Acts I–VI stage) */}
         <aside
           aria-label="Story Acts"
-          className="hidden xl:flex fixed left-7 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-3"
+          className="hidden xl:flex absolute left-7 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-3"
         >
           {ACTS.map((act, idx) => {
             const isCurrent = activeAct === idx;

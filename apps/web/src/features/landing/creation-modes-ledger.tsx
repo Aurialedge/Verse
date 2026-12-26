@@ -42,32 +42,32 @@ export function CreationModesLedger() {
   return (
     <section
       id="modes"
-      className="relative bg-canvas text-fg border-t border-line py-24 lg:py-32"
+      className="relative z-10 bg-transparent text-[#F2ECE1] border-t border-[#F2ECE1]/10 py-24 lg:py-32"
     >
       <div className="mx-auto max-w-[1200px] px-5 lg:px-8">
         {/* Editorial Chapter Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-line-default">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 pb-10 border-b border-[#F2ECE1]/14">
           <div className="max-w-2xl">
             <div className="flex items-center gap-3 mb-4">
               <HankoSeal glyph="規" size="sm" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-fg-muted">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#AAA296]">
                 Colophon · Project Creation Policies
               </span>
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-medium tracking-[-0.02em] leading-[1.12]">
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-[44px] font-medium tracking-[-0.02em] leading-[1.12] text-[#FBF8F1]">
               You decide where ink ends
               <br className="hidden sm:block" /> and machine begins.
             </h2>
           </div>
 
-          <p className="max-w-sm text-sm text-fg-secondary leading-relaxed">
+          <p className="max-w-sm text-sm text-[#C7BFAF] leading-relaxed">
             Every VERSE project enforces one of three policies at the server
             authorization layer — not merely hidden in the interface.
           </p>
         </div>
 
         {/* Hairline Mode Selector Tabs */}
-        <div className="grid grid-cols-1 md:grid-cols-3 border-b border-line-default">
+        <div className="grid grid-cols-1 md:grid-cols-3 border-b border-[#F2ECE1]/14">
           {MODES.map((mode, idx) => {
             const m = CREATION_MODE_META[mode];
             const active = selected === mode;
@@ -78,15 +78,15 @@ export function CreationModesLedger() {
                 onClick={() => setSelected(mode)}
                 className={cn(
                   "group relative text-left py-6 px-1 md:px-6 transition-colors cursor-pointer",
-                  idx > 0 && "md:border-l md:border-line",
-                  active ? "text-fg" : "text-fg-secondary hover:text-fg"
+                  idx > 0 && "md:border-l md:border-[#F2ECE1]/10",
+                  active ? "text-[#FBF8F1]" : "text-[#AAA296] hover:text-[#F2ECE1]"
                 )}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-muted">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#8F877D]">
                     0{idx + 1} · {m.tagline}
                   </span>
-                  <span className="font-jp text-xs text-fg-muted">
+                  <span className="font-jp text-xs text-[#8F877D]">
                     {MODE_GLYPH[mode]}
                   </span>
                 </div>
@@ -96,7 +96,7 @@ export function CreationModesLedger() {
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-accent"
+                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#D14534]"
                   />
                 )}
               </button>
@@ -107,11 +107,11 @@ export function CreationModesLedger() {
         {/* Selected Mode Detail + Hairline 9-Capability Table */}
         <div className="grid lg:grid-cols-12 gap-12 pt-10 items-start">
           <div className="lg:col-span-4 space-y-5">
-            <p className="text-sm text-fg-secondary leading-relaxed">
+            <p className="text-sm text-[#C7BFAF] leading-relaxed">
               {meta.description}
             </p>
-            <div className="border-l-2 border-accent pl-4 py-1 text-xs text-fg-secondary space-y-1.5">
-              <p className="font-medium text-fg">{meta.policyNote}</p>
+            <div className="border-l-2 border-[#D14534] pl-4 py-1 text-xs text-[#C7BFAF] space-y-1.5">
+              <p className="font-medium text-[#FBF8F1]">{meta.policyNote}</p>
               <p>
                 Switching modes writes an immutable audit log entry, never
                 deletes existing work, and safely cancels disallowed queued jobs.
@@ -129,8 +129,8 @@ export function CreationModesLedger() {
 
           <div className="lg:col-span-8">
             {isLocked && (
-              <div className="mb-4 flex items-center gap-2.5 border-b border-line pb-3 text-xs text-fg-secondary">
-                <Lock className="h-3.5 w-3.5 text-accent shrink-0" />
+              <div className="mb-4 flex items-center gap-2.5 border-b border-[#F2ECE1]/10 pb-3 text-xs text-[#C7BFAF]">
+                <Lock className="h-3.5 w-3.5 text-[#D14534] shrink-0" />
                 <span>
                   {selected === "CREATOR"
                     ? "All 9 capabilities are strictly locked OFF under Creator Mode on the backend."
@@ -139,7 +139,7 @@ export function CreationModesLedger() {
               </div>
             )}
 
-            <div className="divide-y divide-line border-t border-b border-line">
+            <div className="divide-y divide-[#F2ECE1]/10 border-t border-b border-[#F2ECE1]/10">
               {AI_CAPABILITIES.map((cap, idx) => {
                 const checked =
                   selected === "CREATOR"
@@ -153,14 +153,14 @@ export function CreationModesLedger() {
                     className="flex items-center justify-between gap-6 py-3.5"
                   >
                     <div className="flex items-baseline gap-4 min-w-0">
-                      <span className="font-mono text-[10px] text-fg-muted w-5 shrink-0">
+                      <span className="font-mono text-[10px] text-[#8F877D] w-5 shrink-0">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-fg">
+                        <p className="text-sm font-medium text-[#FBF8F1]">
                           {cap.label}
                         </p>
-                        <p className="text-xs text-fg-secondary mt-0.5">
+                        <p className="text-xs text-[#B7AFA3] mt-0.5">
                           {cap.description}
                         </p>
                       </div>
