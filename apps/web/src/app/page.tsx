@@ -152,35 +152,35 @@ export default function LandingPage() {
       {/* Hero Section */}
       <section className="relative overflow-hidden border-b border-line">
         <div className="pointer-events-none absolute inset-0 studio-grid opacity-45 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-        <div className="relative mx-auto max-w-[1200px] px-5 pt-16 pb-20 lg:px-8 lg:pt-24 lg:pb-28">
+        <div className="relative mx-auto max-w-[1200px] px-5 pt-10 pb-16 lg:px-8 lg:pt-14 lg:pb-24">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl"
+            className="max-w-4xl"
           >
-            <div className="inline-flex items-center gap-2 rounded-md border border-line-default bg-surface px-2.5 py-1 text-xs text-fg-secondary mb-6">
+            <div className="inline-flex items-center gap-2 rounded-md border border-line-default bg-surface px-2.5 py-1 text-xs text-fg-secondary mb-5">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" />
               <span className="font-mono text-[11px] uppercase tracking-[0.06em]">
                 Collaborative Manga Creation Platform
               </span>
             </div>
 
-            <h1 className="font-display text-[clamp(2.6rem,5.4vw,4.5rem)] font-semibold leading-[1.03] tracking-[-0.035em] text-fg">
+            <h1 className="font-display text-[clamp(2.25rem,4.7vw,3.95rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-fg">
               Your imagination.
               <br />
               Your universe.{" "}
-              <span className="text-accent">Your manga.</span>
+              <span className="text-accent whitespace-nowrap">Your manga.</span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-base lg:text-[17px] leading-relaxed text-fg-secondary">
+            <p className="mt-5 max-w-2xl text-sm sm:text-base leading-relaxed text-fg-secondary">
               One structured creative studio for fictional worlds, characters,
               chapters, illustrations, and panel composition — with real-time
               collaboration and three creator-controlled AI modes enforced at
               the backend.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Button size="lg" asChild>
                 <Link href="/projects/new">
                   Create your universe
@@ -201,7 +201,7 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-14 overflow-hidden rounded-[14px] border border-line-default bg-surface shadow-[0_32px_80px_-24px_rgba(0,0,0,0.65)]"
+            className="mt-10 overflow-hidden rounded-[14px] border border-line-default bg-surface shadow-[0_32px_80px_-24px_rgba(0,0,0,0.65)]"
           >
             {/* Studio Window Chrome */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-elevated px-4 py-2.5">
@@ -217,7 +217,7 @@ export default function LandingPage() {
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <CreationModeBadge mode="LIMITED_AI" compact />
+                <CreationModeBadge mode="LIMITED_AI" compact overlay />
                 <div className="hidden sm:flex items-center -space-x-1.5">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full border border-elevated bg-[#7C5CFF] text-[9px] font-semibold text-white">
                     RT
@@ -232,25 +232,27 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="relative aspect-[16/8.6] w-full overflow-hidden bg-[#0E0E13]">
-              <img
-                src="/images/hero-manga-spread.jpg"
-                alt="VERSE Manga Composer editorial spread preview"
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/15" />
+            <div className="relative w-full overflow-hidden bg-[#0E0E13]">
+              <div className="relative aspect-[16/9] sm:aspect-[16/8.6] w-full overflow-hidden">
+                <img
+                  src="/images/hero-manga-spread.jpg"
+                  alt="VERSE Manga Composer editorial spread preview"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/15 hidden sm:block" />
+              </div>
 
-              {/* Subtle Interactive Studio Callout Overlay */}
-              <div className="absolute bottom-4 left-4 right-4 flex flex-wrap items-end justify-between gap-3">
-                <div className="rounded-lg border border-white/15 bg-black/70 px-3.5 py-2.5 backdrop-blur-md">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#A896FF]">
+              {/* Studio Callout — stacked cleanly under art on mobile, floating overlay on desktop */}
+              <div className="flex flex-wrap items-center sm:items-end justify-between gap-3 border-t border-line bg-elevated px-4 py-3 sm:border-0 sm:bg-transparent sm:p-0 sm:absolute sm:bottom-4 sm:left-4 sm:right-4">
+                <div className="sm:rounded-lg sm:border sm:border-white/15 sm:bg-black/72 sm:px-3.5 sm:py-2.5 sm:backdrop-blur-md">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-accent sm:text-[#A896FF]">
                     Manga Composer · Page 14 of 22 (RTL)
                   </p>
-                  <p className="mt-0.5 text-xs text-white/90">
+                  <p className="mt-0.5 text-xs text-fg-secondary sm:text-white/90">
                     Structured panel geometry · Editable speech bubbles · Human-approved ink
                   </p>
                 </div>
-                <div className="hidden md:flex items-center gap-2 rounded-lg border border-white/15 bg-black/70 px-3 py-2 text-[11px] text-white/80 backdrop-blur-md">
+                <div className="hidden md:flex items-center gap-2 rounded-lg border border-white/15 bg-black/72 px-3 py-2 text-[11px] text-white/85 backdrop-blur-md">
                   <Layers className="h-3.5 w-3.5 text-[#A896FF]" />
                   <span>4 Panels</span>
                   <span className="text-white/30">·</span>
@@ -442,7 +444,7 @@ export default function LandingPage() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
                   <div className="absolute top-3 left-3">
-                    <CreationModeBadge mode={work.mode} compact />
+                    <CreationModeBadge mode={work.mode} compact overlay />
                   </div>
                   <div className="absolute bottom-4 left-4 right-4">
                     <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-white/70">

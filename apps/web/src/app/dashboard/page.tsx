@@ -292,7 +292,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-md border border-line-default bg-surface p-0.5">
+            <div className="inline-flex flex-wrap rounded-md border border-line-default bg-surface p-0.5 max-w-full">
               {MODE_FILTERS.map((f) => (
                 <button
                   key={f.value}
@@ -333,7 +333,7 @@ export default function DashboardPage() {
               <option value="chapters">Sort: Most chapters</option>
             </select>
 
-            <div className="inline-flex rounded-md border border-line-default bg-surface p-0.5">
+            <div className="inline-flex flex-wrap rounded-md border border-line-default bg-surface p-0.5 max-w-full">
               <button
                 aria-label="Grid view"
                 onClick={() => setViewMode("grid")}
@@ -417,7 +417,7 @@ export default function DashboardPage() {
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                           <div className="absolute top-2.5 left-2.5">
-                            <CreationModeBadge mode={project.creationMode} compact />
+                            <CreationModeBadge mode={project.creationMode} compact overlay />
                           </div>
                           <div className="absolute bottom-3 left-3 right-3">
                             <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-white/70">
@@ -507,20 +507,25 @@ export default function DashboardPage() {
                     </div>
                   ))}
 
-                  {/* Quick Create Tile */}
+                  {/* Quick Create Bar — keeps grid balanced with no awkward orphan row */}
                   <Link
                     href="/projects/new"
-                    className="group flex flex-col items-center justify-center rounded-[12px] border border-dashed border-line-default bg-surface/40 p-8 text-center transition-colors hover:border-accent hover:bg-accent-soft/40 min-h-[280px]"
+                    className="sm:col-span-2 lg:col-span-3 group flex items-center justify-between gap-4 rounded-[12px] border border-dashed border-line-default bg-surface/40 px-5 py-4 transition-colors hover:border-accent hover:bg-accent-soft/35"
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line-default bg-elevated text-fg-secondary group-hover:border-accent group-hover:text-accent transition-colors">
-                      <Plus className="h-5 w-5" />
-                    </span>
-                    <p className="mt-4 text-sm font-semibold text-fg">
-                      Create new project
-                    </p>
-                    <p className="mt-1 text-xs text-fg-secondary max-w-[180px]">
-                      Choose genre, reading direction, and AI policy.
-                    </p>
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line-default bg-elevated text-fg-secondary group-hover:border-accent group-hover:text-accent transition-colors">
+                        <Plus className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-fg">
+                          Create a new manga project
+                        </p>
+                        <p className="text-xs text-fg-secondary truncate">
+                          Choose genre, reading direction, cover art, and Creator / Limited AI / AI Assistance policy.
+                        </p>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 text-fg-muted group-hover:text-accent shrink-0 transition-colors" />
                   </Link>
                 </div>
               ) : (

@@ -118,11 +118,11 @@ export default function ProjectOverviewPage() {
       {/* Hero Banner */}
       <section className="overflow-hidden rounded-[14px] border border-line bg-surface">
         <div className="grid md:grid-cols-12">
-          <div className="md:col-span-4 lg:col-span-3 relative min-h-[200px] bg-elevated">
+          <div className="md:col-span-4 lg:col-span-3 relative aspect-[4/3] md:aspect-auto md:min-h-[200px] overflow-hidden bg-elevated">
             <img
               src={project.coverImage}
               alt={project.title}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover object-top"
             />
           </div>
           <div className="md:col-span-8 lg:col-span-9 p-6 lg:p-8 flex flex-col justify-between gap-6">

@@ -337,7 +337,7 @@ function WizardInner() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                   <div className="absolute top-2.5 left-2.5">
-                    <CreationModeBadge mode={creationMode} compact />
+                    <CreationModeBadge mode={creationMode} compact overlay />
                   </div>
                   <div className="absolute bottom-3 left-3 right-3">
                     <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-white/70">

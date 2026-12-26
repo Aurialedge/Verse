@@ -1,6 +1,7 @@
 import { PenTool, SlidersHorizontal, Sparkles } from "lucide-react";
 import type { CreationMode } from "@verse/shared-types";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export const CREATION_MODE_META: Record<
   CreationMode,
@@ -49,10 +50,12 @@ export const CREATION_MODE_META: Record<
 export function CreationModeBadge({
   mode,
   compact = false,
+  overlay = false,
   className,
 }: {
   mode: CreationMode;
   compact?: boolean;
+  overlay?: boolean;
   className?: string;
 }) {
   const meta = CREATION_MODE_META[mode];
@@ -60,10 +63,17 @@ export function CreationModeBadge({
   return (
     <Badge
       variant={meta.variant}
-      className={className}
+      className={cn(
+        overlay &&
+          "bg-[#0C0C12]/85 backdrop-blur-md shadow-sm border-white/15",
+        overlay && mode === "CREATOR" && "text-[#5DD39E] border-[#3FB984]/40",
+        overlay && mode === "AI_ASSISTANCE" && "text-[#B6A5FF] border-[#8F73FF]/45",
+        overlay && mode === "LIMITED_AI" && "text-[#F0BE69] border-[#E3A94B]/45",
+        className
+      )}
       title={`${meta.label} — ${meta.policyNote}`}
     >
-      <Icon className="h-3 w-3" />
+      <Icon className="h-3 w-3 shrink-0" />
       <span className="font-mono text-[10px] tracking-[0.06em]">
         {compact ? meta.shortLabel : meta.label.toUpperCase()}
       </span>
