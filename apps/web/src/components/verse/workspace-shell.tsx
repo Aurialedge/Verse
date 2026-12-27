@@ -30,7 +30,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { ProjectDetailDto } from "@verse/shared-types";
 import { useVerseStore } from "@/stores/verse-store";
+import { verseApi } from "@/lib/api/verse-api";
 import { VerseLogo } from "@/components/verse/verse-logo";
 import { ThemeToggle } from "@/components/verse/theme-toggle";
 import { CreationModeBadge } from "@/components/verse/creation-mode-badge";
@@ -63,15 +65,32 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const params = useParams<{ projectId: string }>();
   const projectId = params.projectId;
-  const projects = useVerseStore((s) => s.projects);
   const user = useVerseStore((s) => s.user);
   const collapsed = useVerseStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useVerseStore((s) => s.toggleSidebar);
   const setCommandPaletteOpen = useVerseStore((s) => s.setCommandPaletteOpen);
 
   const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [liveProjects, setLiveProjects] = React.useState<ProjectDetailDto[]>([]);
+  const [liveProject, setLiveProject] = React.useState<ProjectDetailDto | null>(null);
 
-  const project = projects.find((p) => p.id === projectId);
+  React.useEffect(() => {
+    let active = true;
+    void Promise.all([
+      verseApi.projects.get(projectId).catch(() => null),
+      verseApi.projects.list().catch(() => []),
+    ]).then(([current, all]) => {
+      if (!active) return;
+      if (current) setLiveProject(current);
+      setLiveProjects(all);
+    });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
+
+  const projects = liveProjects;
+  const project = liveProject ?? projects.find((p) => p.id === projectId);
   const basePath = `/projects/${projectId}`;
 
   const renderNavLinks = (isCollapsed: boolean) => (

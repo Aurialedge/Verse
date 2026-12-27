@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -14,7 +15,14 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { useVerseStore } from "@/stores/verse-store";
+import {
+  AI_CAPABILITIES,
+  type ActivityEntryDto,
+  type ProjectDetailDto,
+} from "@verse/shared-types";
+import { verseApi } from "@/lib/api/verse-api";
+import { ApiClientError } from "@/lib/api/http-client";
+import { ApiErrorBanner } from "@/components/verse/api-state-banner";
 import {
   CREATION_MODE_META,
   CreationModeBadge,
@@ -23,25 +31,68 @@ import { PresenceAvatarStack } from "@/components/verse/presence-avatar-stack";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatRelativeTime } from "@/lib/utils";
-import { AI_CAPABILITIES } from "@verse/shared-types";
 
 export default function ProjectOverviewPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const projects = useVerseStore((s) => s.projects);
-  const activity = useVerseStore((s) => s.activity);
+  const [project, setProject] = React.useState<ProjectDetailDto | null>(null);
+  const [projectActivity, setProjectActivity] = React.useState<ActivityEntryDto[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
 
-  const project = projects.find((p) => p.id === projectId);
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [proj, acts] = await Promise.all([
+        verseApi.projects.get(projectId),
+        verseApi.projects.activity(projectId).catch(() => []),
+      ]);
+      setProject(proj);
+      setProjectActivity(acts);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        setError("Please sign in to access this project workspace.");
+      } else {
+        setError(err instanceof Error ? err.message : "Failed to load project.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [projectId]);
 
-  if (!project) {
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <h1 className="font-display text-2xl font-semibold">Project not found</h1>
-        <p className="mt-2 text-sm text-fg-secondary">
-          This project may have been removed from your local preview workspace.
+      <div className="mx-auto max-w-[1240px] px-5 py-7 lg:px-8 space-y-6">
+        <div className="h-52 animate-pulse rounded-[14px] border border-line bg-surface/60" />
+        <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="h-20 animate-pulse rounded-[10px] border border-line bg-surface/60" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !project) {
+    return (
+      <div className="mx-auto max-w-2xl px-6 py-16 space-y-5 text-center">
+        {error && <ApiErrorBanner message={error} onRetry={load} />}
+        <h1 className="font-display text-2xl font-semibold">Project unavailable</h1>
+        <p className="text-sm text-fg-secondary">
+          Sign in and open or create a project stored in PostgreSQL.
         </p>
-        <Button asChild className="mt-6">
-          <Link href="/dashboard">Return to Dashboard</Link>
-        </Button>
+        <div className="flex justify-center gap-2">
+          <Button variant="secondary" asChild>
+            <Link href="/login">Sign In</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/dashboard">Return to Dashboard</Link>
+          </Button>
+        </div>
       </div>
     );
   }
@@ -54,7 +105,6 @@ export default function ProjectOverviewPage() {
         ? true
         : project.aiCapabilities[cap.key]
   );
-  const projectActivity = activity.filter((a) => a.projectId === project.id);
 
   const stats = [
     { label: "Story Arcs", value: project.counts.arcs, href: "story" },
@@ -276,11 +326,13 @@ export default function ProjectOverviewPage() {
                       <span className="font-medium text-fg">
                         {item.actorName}
                       </span>{" "}
-                      {item.action}{" "}
-                      <span className="font-medium text-fg">{item.target}</span>
+                      <span className="font-mono text-[11px] text-accent">
+                        {item.actionType}
+                      </span>{" "}
+                      <span className="font-medium text-fg">{item.targetType}</span>
                     </p>
                     <p className="mt-1 font-mono text-[10px] text-fg-muted">
-                      {formatRelativeTime(item.timestamp)}
+                      {formatRelativeTime(item.createdAt)}
                     </p>
                   </div>
                 ))}

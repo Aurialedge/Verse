@@ -27,9 +27,15 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { CreationMode, ProjectSummary } from "@verse/shared-types";
+import type {
+  CreationMode,
+  ProjectDetailDto,
+  ProjectSummary,
+  UserProfile,
+} from "@verse/shared-types";
 import { useVerseStore } from "@/stores/verse-store";
-import { apiBootstrap } from "@/lib/api/verse-api";
+import { apiBootstrap, verseApi } from "@/lib/api/verse-api";
+import { ApiClientError } from "@/lib/api/http-client";
 import { VerseLogo } from "@/components/verse/verse-logo";
 import { ThemeToggle } from "@/components/verse/theme-toggle";
 import { CreationModeBadge } from "@/components/verse/creation-mode-badge";
@@ -61,16 +67,60 @@ type SortKey = "updated" | "title" | "chapters";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const user = useVerseStore((s) => s.user);
-  const projects = useVerseStore((s) => s.projects);
+  const storeUser = useVerseStore((s) => s.user);
   const invitations = useVerseStore((s) => s.invitations);
   const activity = useVerseStore((s) => s.activity);
   const respondInvitation = useVerseStore((s) => s.respondInvitation);
   const duplicateProject = useVerseStore((s) => s.duplicateProject);
-  const deleteProject = useVerseStore((s) => s.deleteProject);
-  const logout = useVerseStore((s) => s.logout);
+  const storeLogout = useVerseStore((s) => s.logout);
   const resetPreviewData = useVerseStore((s) => s.resetPreviewData);
   const setCommandPaletteOpen = useVerseStore((s) => s.setCommandPaletteOpen);
+
+  const [liveUser, setLiveUser] = React.useState<UserProfile | null>(null);
+  const [liveProjects, setLiveProjects] = React.useState<ProjectDetailDto[]>([]);
+  const [loadingLive, setLoadingLive] = React.useState(true);
+  const [unauthenticated, setUnauthenticated] = React.useState(false);
+
+  const loadDashboard = React.useCallback(async () => {
+    setLoadingLive(true);
+    try {
+      const [meRes, projList] = await Promise.all([
+        verseApi.auth.me(),
+        verseApi.projects.list(),
+      ]);
+      setLiveUser(meRes.user);
+      setLiveProjects(projList);
+      setUnauthenticated(false);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        setUnauthenticated(true);
+      } else {
+        toast.error(err instanceof Error ? err.message : "Failed to load projects.");
+      }
+    } finally {
+      setLoadingLive(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  const user = liveUser ?? storeUser;
+  const projects = liveProjects as unknown as ProjectSummary[];
+  const deleteProject = async (id: string, title: string) => {
+    try {
+      await verseApi.projects.delete(id, title);
+      setLiveProjects((prev) => prev.filter((p) => p.id !== id));
+      toast.success(`Deleted "${title}"`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Delete failed.");
+    }
+  };
+  const logout = () => {
+    void verseApi.auth.logout().catch(() => undefined);
+    storeLogout();
+  };
 
   const templates = React.useMemo(() => apiBootstrap.getProjectTemplates(), []);
 
@@ -137,8 +187,7 @@ export default function DashboardPage() {
         requireMatchText={pendingDelete?.title}
         onConfirm={() => {
           if (!pendingDelete) return;
-          deleteProject(pendingDelete.id);
-          toast.success(`Deleted "${pendingDelete.title}"`);
+          void deleteProject(pendingDelete.id, pendingDelete.title);
           setPendingDelete(null);
         }}
       />
@@ -255,15 +304,15 @@ export default function DashboardPage() {
         <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-fg-muted">
-              Creator Workspace · Phase 1 Mock Data Layer
+              Creator Workspace · Live PostgreSQL API
             </p>
             <h1 className="mt-1.5 font-display text-3xl font-semibold tracking-[-0.025em]">
               Welcome back, {user?.displayName.split(" ")[0] ?? "Creator"}
             </h1>
             <p className="mt-1 text-sm text-fg-secondary">
-              {projects.length} active universe{projects.length === 1 ? "" : "s"} ·{" "}
-              {pendingInvites.length} pending invitation
-              {pendingInvites.length === 1 ? "" : "s"}
+              {loadingLive
+                ? "Loading your universes from PostgreSQL…"
+                : `${projects.length} active universe${projects.length === 1 ? "" : "s"} · ${pendingInvites.length} pending invitation${pendingInvites.length === 1 ? "" : "s"}`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -375,7 +424,23 @@ export default function DashboardPage() {
                 </span>
               </div>
 
-              {filteredProjects.length === 0 ? (
+              {unauthenticated ? (
+                <EmptyState
+                  icon={BookOpen}
+                  title="Sign in to open your live studio"
+                  description="Your manga projects, story scenes, characters, assets, and pages are persisted securely in PostgreSQL."
+                  action={
+                    <div className="flex items-center gap-2">
+                      <Button variant="secondary" size="sm" asChild>
+                        <Link href="/signup">Create Account</Link>
+                      </Button>
+                      <Button size="sm" asChild>
+                        <Link href="/login">Sign In</Link>
+                      </Button>
+                    </div>
+                  }
+                />
+              ) : filteredProjects.length === 0 ? (
                 <EmptyState
                   icon={BookOpen}
                   title="No matching manga projects"

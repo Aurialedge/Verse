@@ -19,7 +19,8 @@ import {
   type ReadingDirection,
 } from "@verse/shared-types";
 import { useVerseStore } from "@/stores/verse-store";
-import { apiBootstrap } from "@/lib/api/verse-api";
+import { apiBootstrap, verseApi } from "@/lib/api/verse-api";
+import { ApiClientError } from "@/lib/api/http-client";
 import { CreationModeCard } from "@/components/verse/creation-mode-card";
 import { Upload } from "lucide-react";
 import { VerseLogo } from "@/components/verse/verse-logo";
@@ -62,7 +63,9 @@ const STEPS = [
 function WizardInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const createProject = useVerseStore((s) => s.createProject);
+  const _unusedStore = useVerseStore((s) => s.createProject);
+  void _unusedStore;
+  const [creating, setCreating] = React.useState(false);
 
   const templateId = params.get("template");
   const modeParam = params.get("mode") as CreationMode | null;
@@ -118,27 +121,42 @@ function WizardInner() {
     reader.readAsDataURL(file);
   };
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     if (title.trim().length < 2) {
       setStep(1);
       toast.error("Please enter a project title first.");
       return;
     }
-    const created = createProject({
-      title: title.trim(),
-      description:
-        description.trim() ||
-        `An original ${genre.toLowerCase()} manga series crafted inside VERSE.`,
-      genre,
-      coverImage,
-      creationMode,
-      readingDirection,
-      aiCapabilities,
-      worldName: worldName.trim(),
-      worldSetting: worldSetting.trim(),
-    });
-    toast.success(`Created "${created.title}"`);
-    router.push(`/projects/${created.id}`);
+    setCreating(true);
+    try {
+      const safeCover = coverImage.startsWith("data:")
+        ? COVER_PRESETS[0].url
+        : coverImage;
+      const created = await verseApi.projects.create({
+        title: title.trim(),
+        description:
+          description.trim() ||
+          `An original ${genre.toLowerCase()} manga series crafted inside VERSE.`,
+        genre,
+        coverImage: safeCover,
+        creationMode,
+        readingDirection,
+        aiCapabilities,
+        worldName: worldName.trim(),
+        worldSetting: worldSetting.trim(),
+      });
+      toast.success(`Created "${created.title}" in PostgreSQL`);
+      router.push(`/projects/${created.id}`);
+    } catch (err) {
+      if (err instanceof ApiClientError && err.status === 401) {
+        toast.error("Please sign in first to create a project.");
+        router.push("/login");
+        return;
+      }
+      toast.error(err instanceof Error ? err.message : "Failed to create project.");
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
@@ -482,9 +500,9 @@ function WizardInner() {
               <ArrowRight className="h-4 w-4" />
             </Button>
           ) : (
-            <Button size="lg" onClick={handleCreate}>
+            <Button size="lg" disabled={creating} onClick={() => void handleCreate()}>
               <Sparkles className="h-4 w-4" />
-              Launch Project Workspace
+              {creating ? "Creating in PostgreSQL…" : "Launch Project Workspace"}
             </Button>
           )}
         </div>
