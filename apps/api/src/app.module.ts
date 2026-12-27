@@ -12,6 +12,11 @@ import { AuthorizationModule } from "./modules/authorization/authorization.modul
 import { AiPolicyModule } from "./modules/ai-policy/ai-policy.module";
 import { ProjectsModule } from "./modules/projects/projects.module";
 import { MembershipModule } from "./modules/membership/membership.module";
+import { UniverseModule } from "./modules/universe/universe.module";
+import { CharactersModule } from "./modules/characters/characters.module";
+import { StoryModule } from "./modules/story/story.module";
+import { AssetsModule } from "./modules/assets/assets.module";
+import { CommentsModule } from "./modules/collaboration/comments.module";
 import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
 
 @Module({
@@ -27,6 +32,11 @@ import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
     AiPolicyModule,
     ProjectsModule,
     MembershipModule,
+    UniverseModule,
+    CharactersModule,
+    StoryModule,
+    AssetsModule,
+    CommentsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -436,3 +436,212 @@ export interface SessionInfoDto {
   current?: boolean;
 }
 
+/* ─── Phase 2B Creative Studio DTOs ─── */
+
+export type LoreCategory =
+  | "HISTORY"
+  | "FACTION"
+  | "ARTIFACT"
+  | "RULE"
+  | "CULTURE"
+  | "MYTH";
+
+export interface WorldDto {
+  id: string;
+  projectId: string;
+  name: string;
+  description: string;
+  settingSummary: string;
+  historicalBackground: string;
+  rulesAndLaws: string;
+  powerSystems: string;
+  factionsMeta: string[];
+  version: number;
+  updatedAt: string;
+}
+
+export interface LoreEntryDto {
+  id: string;
+  projectId: string;
+  title: string;
+  category: LoreCategory;
+  content: string;
+  tags: string[];
+  version: number;
+  updatedAt: string;
+}
+
+export interface TimelineEventDto {
+  id: string;
+  timelineId: string;
+  title: string;
+  dateLabel: string;
+  summary: string;
+  sortOrder: number;
+}
+
+export interface StoryTimelineDto {
+  id: string;
+  projectId: string;
+  name: string;
+  eraLabel: string;
+  events: TimelineEventDto[];
+}
+
+export interface LocationDto {
+  id: string;
+  projectId: string;
+  name: string;
+  region: string;
+  atmosphere: string;
+  description: string;
+  version: number;
+  updatedAt: string;
+}
+
+export type CharacterRoleType =
+  | "PROTAGONIST"
+  | "ANTAGONIST"
+  | "SUPPORTING"
+  | "MINOR";
+
+export interface CharacterRelationshipDto {
+  id: string;
+  sourceCharacterId: string;
+  targetCharacterId: string;
+  targetCharacterName: string;
+  relationshipType: string;
+  description: string;
+  isBidirectional: boolean;
+}
+
+export interface CharacterDto {
+  id: string;
+  projectId: string;
+  name: string;
+  ageLabel: string;
+  genderPresentation: string;
+  roleType: CharacterRoleType;
+  personality: string;
+  backstory: string;
+  physicalAppearance: string;
+  abilities: string[];
+  weaknesses: string[];
+  motivations: string;
+  developmentArc: string;
+  version: number;
+  relationships: CharacterRelationshipDto[];
+  updatedAt: string;
+}
+
+export type DialogueDelivery =
+  | "SPEECH"
+  | "THOUGHT"
+  | "SHOUT"
+  | "WHISPER"
+  | "NARRATION";
+
+export interface DialogueLineDto {
+  id: string;
+  sceneId: string;
+  characterId: string | null;
+  speakerLabel: string;
+  lineText: string;
+  emotionCue: string;
+  deliveryStyle: DialogueDelivery;
+  sortOrder: number;
+}
+
+export interface SceneDto {
+  id: string;
+  chapterId: string;
+  title: string;
+  summary: string;
+  proseContent: string;
+  tiptapJson: Record<string, unknown> | null;
+  wordCount: number;
+  sortOrder: number;
+  status: "DRAFT" | "IN_REVIEW" | "APPROVED";
+  version: number;
+  dialogueLines: DialogueLineDto[];
+  updatedAt: string;
+}
+
+export interface ChapterDto {
+  id: string;
+  arcId: string;
+  chapterNumber: number;
+  title: string;
+  summary: string;
+  status: "DRAFT" | "IN_REVIEW" | "APPROVED" | "PUBLISHED";
+  sortOrder: number;
+  version: number;
+  scenes: SceneDto[];
+  updatedAt: string;
+}
+
+export interface StoryArcDto {
+  id: string;
+  projectId: string;
+  title: string;
+  summary: string;
+  sortOrder: number;
+  version: number;
+  chapters: ChapterDto[];
+}
+
+export type AssetKind =
+  | "CHARACTER_REF"
+  | "BACKGROUND"
+  | "PANEL"
+  | "UPLOAD"
+  | "EXPORT";
+
+export interface AssetDto {
+  id: string;
+  projectId: string;
+  assetKind: AssetKind;
+  filename: string;
+  storageProvider: string;
+  mimeType: string;
+  byteSize: number;
+  sha256: string;
+  tags: string[];
+  isAiGenerated: boolean;
+  downloadUrl: string;
+  createdAt: string;
+}
+
+export interface DocumentVersionDto {
+  id: string;
+  entityType: "CHAPTER" | "SCENE";
+  entityId: string;
+  versionNumber: number;
+  label: string;
+  source: "MANUAL" | "AI_APPROVED" | "RESTORE";
+  snapshotPayload: Record<string, unknown>;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface CommentDto {
+  id: string;
+  threadId: string;
+  authorId: string;
+  authorName: string;
+  authorColor: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface CommentThreadDto {
+  id: string;
+  projectId: string;
+  targetType: "CHAPTER" | "SCENE" | "PANEL" | "ASSET" | "CHARACTER";
+  targetId: string;
+  status: "OPEN" | "RESOLVED";
+  createdByName: string;
+  comments: CommentDto[];
+  createdAt: string;
+}
+

@@ -93,6 +93,61 @@ Every `/projects/:projectId/*` route runs `JwtAuthGuard → ProjectMembershipGua
 | `POST` | `/invitations/:token/accept` | Session + CSRF | Verifies expiry & email match; adds member atomically |
 | `POST` | `/invitations/:token/decline` | Session + CSRF | Declines invitation |
 
+### Universe & World Building (Phase 2B)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/world` | `project.read` | Returns (or lazily initializes) the project World Bible |
+| `PATCH` | `/projects/:projectId/world` | `world.write` | Updates premise, history, rules, power systems, factions (`expectedVersion` → `409`) |
+| `GET` | `/projects/:projectId/lore` | `project.read` | Lists non-deleted lore entries |
+| `POST` | `/projects/:projectId/lore` | `world.write` | Creates categorized lore entry (`HISTORY`, `FACTION`, `ARTIFACT`, `RULE`, `CULTURE`, `MYTH`) |
+| `DELETE` | `/projects/:projectId/lore/:loreId` | `world.write` | Soft-deletes lore entry (project-isolated) |
+| `GET` | `/projects/:projectId/timelines` | `project.read` | Lists timelines with ordered events |
+| `POST` | `/projects/:projectId/timelines` | `world.write` | Creates a chronology timeline |
+| `POST` | `/projects/:projectId/timelines/:timelineId/events` | `world.write` | Appends event to a timeline |
+| `GET` | `/projects/:projectId/locations` | `project.read` | Lists non-deleted locations |
+| `POST` | `/projects/:projectId/locations` | `world.write` | Registers a location sheet |
+| `PATCH` | `/projects/:projectId/locations/:locationId` | `world.write` | Updates location (optional `expectedVersion`) |
+| `DELETE` | `/projects/:projectId/locations/:locationId` | `world.write` | Soft-deletes location (project-isolated) |
+
+### Characters (Phase 2B)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/characters` | `project.read` | Lists characters and directed relationships |
+| `POST` | `/projects/:projectId/characters` | `character.write` | Creates a structured settei profile |
+| `PATCH` | `/projects/:projectId/characters/:characterId` | `character.write` | Updates character (`expectedVersion` → `409 VERSION_CONFLICT`) |
+| `DELETE` | `/projects/:projectId/characters/:characterId` | `character.write` | Soft-deletes character |
+| `POST` | `/projects/:projectId/characters/:characterId/relationships` | `character.write` | Links two characters in the same project (rejects self-links & cross-project IDs) |
+
+### Story Studio & Version History (Phase 2B)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/story/tree` | `project.read` | Nested Arc → Chapter → Scene → Dialogue Lines hierarchy |
+| `POST` | `/projects/:projectId/story/arcs` | `story.write` | Creates a story arc |
+| `POST` | `/projects/:projectId/story/arcs/:arcId/chapters` | `story.write` | Creates a numbered chapter |
+| `POST` | `/projects/:projectId/story/chapters/:chapterId/scenes` | `story.write` | Creates a scene with TipTap support |
+| `PATCH` | `/projects/:projectId/story/scenes/:sceneId` | `story.write` | Saves prose/TipTap JSON, auto-computes word count (`expectedVersion` → `409`) |
+| `POST` | `/projects/:projectId/story/scenes/:sceneId/dialogues` | `story.write` | Appends a structured dialogue line |
+| `DELETE` | `/projects/:projectId/story/dialogues/:lineId` | `story.write` | Deletes a dialogue line |
+| `GET` | `/projects/:projectId/story/scenes/:sceneId/versions` | `project.read` | Lists immutable scene snapshots |
+| `POST` | `/projects/:projectId/story/scenes/:sceneId/versions` | `story.write` | Pins a manual labeled snapshot |
+| `POST` | `/projects/:projectId/story/scenes/:sceneId/versions/:versionId/restore` | `story.write` | Restores snapshot & records an audit snapshot |
+
+### Assets (Phase 2B)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/assets` | `project.read` | Lists non-deleted assets with download URLs & SHA-256 |
+| `POST` | `/projects/:projectId/assets` | `asset.upload` | Multipart upload (`file`, `assetKind`, `tags`); magic-byte PNG/JPEG/WebP check, 12 MB max, quota enforced |
+| `GET` | `/projects/:projectId/assets/:assetId/download` | `project.read` | Authenticated inline file stream (`X-Content-Type-Options: nosniff`) |
+| `DELETE` | `/projects/:projectId/assets/:assetId` | `asset.delete` | Soft-deletes asset |
+
+### Comment Threads (Phase 2B)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/comments` | `project.read` | Lists threads (`?targetType=&targetId=`) |
+| `POST` | `/projects/:projectId/comments` | `comment.create` | Creates an anchored thread (`CHAPTER`, `SCENE`, `PANEL`, `ASSET`, `CHARACTER`) |
+| `POST` | `/projects/:projectId/comments/:threadId/replies` | `comment.create` | Adds reply (project-isolated) |
+| `PATCH` | `/projects/:projectId/comments/:threadId/status` | `comment.resolve` | Toggles thread `OPEN` / `RESOLVED` |
+
 ---
 
 ## 4. Environment Variables
@@ -111,4 +166,5 @@ Every `/projects/:projectId/*` route runs `JwtAuthGuard → ProjectMembershipGua
 | `CORS_ORIGIN` | `http://localhost:3000` | Yes | Comma-separated allowed frontend origins |
 | `COOKIE_DOMAIN` | unset | No | Optional cookie domain |
 | `COOKIE_SECURE` | `false` in dev, `true` in prod | No | Sets `Secure` attribute on auth cookies |
+| `LOCAL_STORAGE_DIR` | `./storage-local` | No | Local filesystem directory for Phase 2B asset uploads (ignored by git) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000/api/v1` | Yes | Frontend API base URL |

@@ -4,6 +4,13 @@ const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://localhost:4000/api/v1";
 
+/** Resolve a backend-returned path (e.g. `/api/v1/projects/.../download`) against the API origin. */
+export function resolveApiUrl(relativePath: string): string {
+  if (/^https?:\/\//i.test(relativePath)) return relativePath;
+  const origin = API_BASE.replace(/\/api\/v1$/, "");
+  return `${origin}${relativePath.startsWith("/") ? "" : "/"}${relativePath}`;
+}
+
 export class ApiClientError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode;

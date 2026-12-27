@@ -1,14 +1,32 @@
 import type {
   AiCapabilityMap,
   AiPolicyDto,
+  AssetDto,
+  ChapterDto,
+  CharacterDto,
+  CharacterRelationshipDto,
+  CharacterRoleType,
+  CommentDto,
+  CommentThreadDto,
   CreationMode,
+  DialogueDelivery,
+  DialogueLineDto,
+  DocumentVersionDto,
+  LocationDto,
+  LoreCategory,
+  LoreEntryDto,
   ProjectDetailDto,
   ProjectInvitation,
   ProjectMemberDto,
   ReadingDirection,
   RoleKey,
+  SceneDto,
   SessionInfoDto,
+  StoryArcDto,
+  StoryTimelineDto,
+  TimelineEventDto,
   UserProfile,
+  WorldDto,
 } from "@verse/shared-types";
 import {
   MOCK_ACTIVITY,
@@ -161,6 +179,269 @@ export const verseApi = {
       apiRequest<{ status: string; projectId: string }>(`/invitations/${token}/decline`, {
         method: "POST",
       }),
+  },
+
+  universe: {
+    getWorld: (projectId: string) =>
+      apiRequest<WorldDto>(`/projects/${projectId}/world`),
+    updateWorld: (
+      projectId: string,
+      body: Partial<Omit<WorldDto, "id" | "projectId" | "version" | "updatedAt">> & {
+        expectedVersion: number;
+      }
+    ) =>
+      apiRequest<WorldDto>(`/projects/${projectId}/world`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    listLore: (projectId: string) =>
+      apiRequest<LoreEntryDto[]>(`/projects/${projectId}/lore`),
+    createLore: (
+      projectId: string,
+      body: { title: string; category: LoreCategory; content: string; tags?: string[] }
+    ) =>
+      apiRequest<LoreEntryDto>(`/projects/${projectId}/lore`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    deleteLore: (projectId: string, loreId: string) =>
+      apiRequest<void>(`/projects/${projectId}/lore/${loreId}`, {
+        method: "DELETE",
+      }),
+    listTimelines: (projectId: string) =>
+      apiRequest<StoryTimelineDto[]>(`/projects/${projectId}/timelines`),
+    createTimeline: (
+      projectId: string,
+      body: { name: string; eraLabel?: string }
+    ) =>
+      apiRequest<StoryTimelineDto>(`/projects/${projectId}/timelines`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    addTimelineEvent: (
+      projectId: string,
+      timelineId: string,
+      body: { title: string; dateLabel?: string; summary?: string }
+    ) =>
+      apiRequest<TimelineEventDto>(
+        `/projects/${projectId}/timelines/${timelineId}/events`,
+        { method: "POST", body: JSON.stringify(body) }
+      ),
+    listLocations: (projectId: string) =>
+      apiRequest<LocationDto[]>(`/projects/${projectId}/locations`),
+    createLocation: (
+      projectId: string,
+      body: { name: string; region?: string; atmosphere?: string; description?: string }
+    ) =>
+      apiRequest<LocationDto>(`/projects/${projectId}/locations`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    updateLocation: (
+      projectId: string,
+      locationId: string,
+      body: {
+        name?: string;
+        region?: string;
+        atmosphere?: string;
+        description?: string;
+        expectedVersion?: number;
+      }
+    ) =>
+      apiRequest<LocationDto>(`/projects/${projectId}/locations/${locationId}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    deleteLocation: (projectId: string, locationId: string) =>
+      apiRequest<void>(`/projects/${projectId}/locations/${locationId}`, {
+        method: "DELETE",
+      }),
+  },
+
+  characters: {
+    list: (projectId: string) =>
+      apiRequest<CharacterDto[]>(`/projects/${projectId}/characters`),
+    create: (
+      projectId: string,
+      body: {
+        name: string;
+        ageLabel?: string;
+        genderPresentation?: string;
+        roleType?: CharacterRoleType;
+        personality?: string;
+        backstory?: string;
+        physicalAppearance?: string;
+        abilities?: string[];
+        weaknesses?: string[];
+        motivations?: string;
+        developmentArc?: string;
+      }
+    ) =>
+      apiRequest<CharacterDto>(`/projects/${projectId}/characters`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    update: (
+      projectId: string,
+      characterId: string,
+      body: Partial<Omit<CharacterDto, "id" | "projectId" | "version" | "relationships" | "updatedAt">> & {
+        expectedVersion: number;
+      }
+    ) =>
+      apiRequest<CharacterDto>(`/projects/${projectId}/characters/${characterId}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    remove: (projectId: string, characterId: string) =>
+      apiRequest<void>(`/projects/${projectId}/characters/${characterId}`, {
+        method: "DELETE",
+      }),
+    addRelationship: (
+      projectId: string,
+      characterId: string,
+      body: {
+        targetCharacterId: string;
+        relationshipType: string;
+        description?: string;
+      }
+    ) =>
+      apiRequest<CharacterRelationshipDto>(
+        `/projects/${projectId}/characters/${characterId}/relationships`,
+        { method: "POST", body: JSON.stringify(body) }
+      ),
+  },
+
+  story: {
+    getTree: (projectId: string) =>
+      apiRequest<StoryArcDto[]>(`/projects/${projectId}/story/tree`),
+    createArc: (projectId: string, body: { title: string; summary?: string }) =>
+      apiRequest<StoryArcDto>(`/projects/${projectId}/story/arcs`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    createChapter: (
+      projectId: string,
+      arcId: string,
+      body: { title: string; summary?: string }
+    ) =>
+      apiRequest<ChapterDto>(`/projects/${projectId}/story/arcs/${arcId}/chapters`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    createScene: (
+      projectId: string,
+      chapterId: string,
+      body: { title: string; summary?: string }
+    ) =>
+      apiRequest<SceneDto>(
+        `/projects/${projectId}/story/chapters/${chapterId}/scenes`,
+        { method: "POST", body: JSON.stringify(body) }
+      ),
+    updateScene: (
+      projectId: string,
+      sceneId: string,
+      body: {
+        title?: string;
+        summary?: string;
+        proseContent?: string;
+        tiptapJson?: Record<string, unknown> | null;
+        status?: "DRAFT" | "IN_REVIEW" | "APPROVED";
+        expectedVersion: number;
+      }
+    ) =>
+      apiRequest<SceneDto>(`/projects/${projectId}/story/scenes/${sceneId}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      }),
+    addDialogue: (
+      projectId: string,
+      sceneId: string,
+      body: {
+        speakerLabel: string;
+        lineText: string;
+        emotionCue?: string;
+        deliveryStyle?: DialogueDelivery;
+      }
+    ) =>
+      apiRequest<DialogueLineDto>(
+        `/projects/${projectId}/story/scenes/${sceneId}/dialogues`,
+        { method: "POST", body: JSON.stringify(body) }
+      ),
+    deleteDialogue: (projectId: string, lineId: string) =>
+      apiRequest<void>(`/projects/${projectId}/story/dialogues/${lineId}`, {
+        method: "DELETE",
+      }),
+    listVersions: (projectId: string, sceneId: string) =>
+      apiRequest<DocumentVersionDto[]>(
+        `/projects/${projectId}/story/scenes/${sceneId}/versions`
+      ),
+    createSnapshot: (projectId: string, sceneId: string, label: string) =>
+      apiRequest<DocumentVersionDto>(
+        `/projects/${projectId}/story/scenes/${sceneId}/versions`,
+        { method: "POST", body: JSON.stringify({ label }) }
+      ),
+    restoreVersion: (projectId: string, sceneId: string, versionId: string) =>
+      apiRequest<SceneDto>(
+        `/projects/${projectId}/story/scenes/${sceneId}/versions/${versionId}/restore`,
+        { method: "POST" }
+      ),
+  },
+
+  assets: {
+    list: (projectId: string) =>
+      apiRequest<AssetDto[]>(`/projects/${projectId}/assets`),
+    upload: (projectId: string, file: File, assetKind: string, tags: string) => {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("assetKind", assetKind);
+      form.append("tags", tags);
+      return apiRequest<AssetDto>(`/projects/${projectId}/assets`, {
+        method: "POST",
+        body: form,
+      });
+    },
+    remove: (projectId: string, assetId: string) =>
+      apiRequest<void>(`/projects/${projectId}/assets/${assetId}`, {
+        method: "DELETE",
+      }),
+  },
+
+  comments: {
+    list: (projectId: string, targetType?: string, targetId?: string) => {
+      const qs = new URLSearchParams();
+      if (targetType) qs.set("targetType", targetType);
+      if (targetId) qs.set("targetId", targetId);
+      const q = qs.toString();
+      return apiRequest<CommentThreadDto[]>(
+        `/projects/${projectId}/comments${q ? `?${q}` : ""}`
+      );
+    },
+    createThread: (
+      projectId: string,
+      body: {
+        targetType: "CHAPTER" | "SCENE" | "PANEL" | "ASSET" | "CHARACTER";
+        targetId: string;
+        body: string;
+      }
+    ) =>
+      apiRequest<CommentThreadDto>(`/projects/${projectId}/comments`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    reply: (projectId: string, threadId: string, body: string) =>
+      apiRequest<CommentDto>(
+        `/projects/${projectId}/comments/${threadId}/replies`,
+        { method: "POST", body: JSON.stringify({ body }) }
+      ),
+    setStatus: (
+      projectId: string,
+      threadId: string,
+      status: "OPEN" | "RESOLVED"
+    ) =>
+      apiRequest<{ id: string; status: string }>(
+        `/projects/${projectId}/comments/${threadId}/status`,
+        { method: "PATCH", body: JSON.stringify({ status }) }
+      ),
   },
 };
 

@@ -69,6 +69,9 @@ model User {
   auditLogs           AuditLog[]
   notifications       Notification[]
   requestedJobs       AiGenerationJob[]
+  commentThreads      CommentThread[]
+  comments            Comment[]
+  docVersions         DocumentVersion[]
 
   @@map("users")
 }
@@ -196,6 +199,10 @@ model MangaProject {
   notifications  Notification[]
   generationJobs AiGenerationJob[]
   outboxEvents   OutboxEvent[]
+  loreEntries    LoreEntry[]
+  timelines      StoryTimeline[]
+  commentThreads CommentThread[]
+  docVersions    DocumentVersion[]
 
   @@index([ownerId, deletedAt])
   @@index([updatedAt(sort: Desc)])
@@ -274,14 +281,67 @@ model World {
   historicalBackground String   @default("") @map("historical_background")
   rulesAndLaws         String   @default("") @map("rules_and_laws")
   powerSystems         String   @default("") @map("power_systems")
+  factionsMeta         String[] @default([]) @map("factions_meta")
   version              Int      @default(1)
   updatedAt            DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  project    MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  characters Character[]
-  locations  Location[]
+  project     MangaProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  characters  Character[]
+  locations   Location[]
+  loreEntries LoreEntry[]
+  timelines   StoryTimeline[]
 
   @@map("worlds")
+}
+
+model LoreEntry {
+  id        String    @id @default(uuid()) @db.Uuid
+  projectId String    @map("project_id") @db.Uuid
+  worldId   String?   @map("world_id") @db.Uuid
+  title     String
+  category  String    @default("HISTORY")
+  content   String    @default("")
+  tags      String[]  @default([])
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  project MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  world   World?       @relation(fields: [worldId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, deletedAt])
+  @@map("lore_entries")
+}
+
+model StoryTimeline {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  worldId   String?  @map("world_id") @db.Uuid
+  name      String
+  eraLabel  String   @default("") @map("era_label")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  project MangaProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  world   World?          @relation(fields: [worldId], references: [id], onDelete: SetNull)
+  events  TimelineEvent[]
+
+  @@index([projectId])
+  @@map("story_timelines")
+}
+
+model TimelineEvent {
+  id         String @id @default(uuid()) @db.Uuid
+  timelineId String @map("timeline_id") @db.Uuid
+  title      String
+  dateLabel  String @default("") @map("date_label")
+  summary    String @default("")
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  timeline StoryTimeline @relation(fields: [timelineId], references: [id], onDelete: Cascade)
+
+  @@index([timelineId, sortOrder])
+  @@map("timeline_events")
 }
 
 model Character {
@@ -289,20 +349,46 @@ model Character {
   projectId          String    @map("project_id") @db.Uuid
   worldId            String?   @map("world_id") @db.Uuid
   name               String
+  ageLabel           String    @default("") @map("age_label")
+  genderPresentation String    @default("") @map("gender_presentation")
   roleType           String    @default("SUPPORTING") @map("role_type")
   personality        String    @default("")
   backstory          String    @default("")
   physicalAppearance String    @default("") @map("physical_appearance")
+  abilities          String[]  @default([])
+  weaknesses         String[]  @default([])
+  motivations        String    @default("")
+  developmentArc     String    @default("") @map("development_arc")
   version            Int       @default(1)
   createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt          DateTime? @map("deleted_at") @db.Timestamptz
 
-  project MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  world   World?       @relation(fields: [worldId], references: [id], onDelete: SetNull)
+  project         MangaProject            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  world           World?                  @relation(fields: [worldId], references: [id], onDelete: SetNull)
+  sourceRelations CharacterRelationship[] @relation("RelationSource")
+  targetRelations CharacterRelationship[] @relation("RelationTarget")
+  dialogueLines   DialogueLine[]
 
   @@index([projectId, deletedAt])
   @@map("characters")
+}
+
+model CharacterRelationship {
+  id                String  @id @default(uuid()) @db.Uuid
+  projectId         String  @map("project_id") @db.Uuid
+  sourceCharacterId String  @map("source_character_id") @db.Uuid
+  targetCharacterId String  @map("target_character_id") @db.Uuid
+  relationshipType  String  @map("relationship_type")
+  description       String  @default("")
+  isBidirectional   Boolean @default(true) @map("is_bidirectional")
+
+  source Character @relation("RelationSource", fields: [sourceCharacterId], references: [id], onDelete: Cascade)
+  target Character @relation("RelationTarget", fields: [targetCharacterId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceCharacterId, targetCharacterId, relationshipType])
+  @@index([projectId])
+  @@map("character_relationships")
 }
 
 model Location {
@@ -373,6 +459,8 @@ model Scene {
   title        String
   summary      String    @default("")
   proseContent String    @default("") @map("prose_content")
+  tiptapJson   Json?     @map("tiptap_json")
+  wordCount    Int       @default(0) @map("word_count")
   sortOrder    Int       @default(0) @map("sort_order")
   status       String    @default("DRAFT")
   version      Int       @default(1)
@@ -380,10 +468,83 @@ model Scene {
   updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt    DateTime? @map("deleted_at") @db.Timestamptz
 
-  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  chapter       Chapter        @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  dialogueLines DialogueLine[]
 
   @@index([projectId, chapterId, sortOrder])
   @@map("scenes")
+}
+
+model DialogueLine {
+  id            String   @id @default(uuid()) @db.Uuid
+  projectId     String   @map("project_id") @db.Uuid
+  sceneId       String   @map("scene_id") @db.Uuid
+  characterId   String?  @map("character_id") @db.Uuid
+  speakerLabel  String   @map("speaker_label")
+  lineText      String   @map("line_text")
+  emotionCue    String   @default("") @map("emotion_cue")
+  deliveryStyle String   @default("SPEECH") @map("delivery_style")
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  scene     Scene      @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  character Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+
+  @@index([sceneId, sortOrder])
+  @@map("dialogue_lines")
+}
+
+model DocumentVersion {
+  id              String   @id @default(uuid()) @db.Uuid
+  projectId       String   @map("project_id") @db.Uuid
+  entityType      String   @map("entity_type")
+  entityId        String   @map("entity_id") @db.Uuid
+  versionNumber   Int      @map("version_number")
+  label           String   @default("")
+  snapshotPayload Json     @map("snapshot_payload")
+  source          String   @default("MANUAL")
+  createdById     String?  @map("created_by_id") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  project   MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, entityType, entityId, versionNumber(sort: Desc)])
+  @@map("document_versions")
+}
+
+model CommentThread {
+  id          String    @id @default(uuid()) @db.Uuid
+  projectId   String    @map("project_id") @db.Uuid
+  targetType  String    @map("target_type")
+  targetId    String    @map("target_id") @db.Uuid
+  status      String    @default("OPEN")
+  createdById String?   @map("created_by_id") @db.Uuid
+  resolvedAt  DateTime? @map("resolved_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  project   MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  comments  Comment[]
+
+  @@index([projectId, targetType, targetId])
+  @@map("comment_threads")
+}
+
+model Comment {
+  id        String    @id @default(uuid()) @db.Uuid
+  threadId  String    @map("thread_id") @db.Uuid
+  authorId  String?   @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz
+
+  thread CommentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author User?         @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([threadId, createdAt])
+  @@map("comments")
 }
 
 model MangaPage {
@@ -414,6 +575,7 @@ model Asset {
   mimeType        String    @map("mime_type")
   byteSize        BigInt    @map("byte_size")
   sha256          String
+  tags            String[]  @default([])
   isAiGenerated   Boolean   @default(false) @map("is_ai_generated")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
