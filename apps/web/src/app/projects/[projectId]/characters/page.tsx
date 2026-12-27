@@ -2,11 +2,12 @@
 
 import * as React from "react";
 import { useParams } from "next/navigation";
-import { Link2, Plus, Save, Trash2, UserCircle2, X } from "lucide-react";
+import { Link2, Plus, Save, Sparkles, Trash2, UserCircle2, X } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
-import type { CharacterDto, CharacterRoleType } from "@verse/shared-types";
+import type { AssetDto, CharacterDto, CharacterRoleType } from "@verse/shared-types";
 import { verseApi } from "@/lib/api/verse-api";
-import { ApiClientError } from "@/lib/api/http-client";
+import { ApiClientError, resolveApiUrl } from "@/lib/api/http-client";
 import { ApiErrorBanner } from "@/components/verse/api-state-banner";
 import { AutosaveIndicator, type SaveStatus } from "@/components/verse/autosave-indicator";
 import { ConfirmDialog } from "@/components/verse/confirm-dialog";
@@ -42,9 +43,27 @@ function splitList(raw: string): string[] {
     .filter(Boolean);
 }
 
+function charSlug(name: string): string {
+  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function findCharacterPortrait(assets: AssetDto[], charName: string): AssetDto | null {
+  const slug = charSlug(charName);
+  const firstToken = slug.split("-")[0] ?? slug;
+  return (
+    assets.find(
+      (a) =>
+        a.assetKind === "CHARACTER_REF" &&
+        (a.tags.some((t) => t.toLowerCase() === slug || t.toLowerCase() === firstToken) ||
+          a.filename.toLowerCase().includes(firstToken))
+    ) ?? null
+  );
+}
+
 export default function CharactersModulePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const [characters, setCharacters] = React.useState<CharacterDto[]>([]);
+  const [assets, setAssets] = React.useState<AssetDto[]>([]);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [roleFilter, setRoleFilter] = React.useState<CharacterRoleType | "ALL">("ALL");
   const [loading, setLoading] = React.useState(true);
@@ -102,8 +121,12 @@ export default function CharactersModulePage() {
     setLoading(true);
     setError(null);
     try {
-      const list = await verseApi.characters.list(projectId);
+      const [list, assetList] = await Promise.all([
+        verseApi.characters.list(projectId),
+        verseApi.assets.list(projectId).catch(() => []),
+      ]);
       setCharacters(list);
+      setAssets(assetList);
       if (list.length > 0) {
         setSelectedId((prev) => {
           const stillExists = prev && list.some((c) => c.id === prev);
@@ -354,17 +377,29 @@ export default function CharactersModulePage() {
             <ul className="divide-y divide-line max-h-[680px] overflow-y-auto">
               {visibleList.map((char) => {
                 const active = char.id === selected?.id;
+                const portrait = findCharacterPortrait(assets, char.name);
                 return (
                   <li key={char.id}>
                     <button
                       type="button"
                       onClick={() => setSelectedId(char.id)}
                       className={cn(
-                        "w-full text-left px-4 py-3.5 transition-colors cursor-pointer flex items-center justify-between gap-2",
+                        "w-full text-left px-3.5 py-3 transition-colors cursor-pointer flex items-center gap-3",
                         active ? "bg-accent-soft border-l-2 border-accent" : "hover:bg-subtle/50"
                       )}
                     >
-                      <div className="min-w-0">
+                      {portrait ? (
+                        <img
+                          src={resolveApiUrl(portrait.downloadUrl)}
+                          alt={char.name}
+                          className="h-11 w-9 rounded-[2px] object-cover object-top border border-line-default shrink-0"
+                        />
+                      ) : (
+                        <span className="flex h-11 w-9 items-center justify-center rounded-[2px] border border-line bg-elevated font-display text-xs font-semibold text-fg-muted shrink-0">
+                          {char.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
                         <p className="font-display text-sm font-semibold text-fg truncate">
                           {char.name}
                         </p>
@@ -411,6 +446,60 @@ export default function CharactersModulePage() {
                   </Button>
                 </div>
               </div>
+
+              {/* Character Reference Portrait */}
+              {(() => {
+                const portrait = findCharacterPortrait(assets, selected.name);
+                return (
+                  <div className="grid gap-5 sm:grid-cols-[190px_1fr] items-start rounded-[3px] border border-line bg-elevated/40 p-4">
+                    <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2px] border border-line-default bg-surface">
+                      {portrait ? (
+                        <img
+                          src={resolveApiUrl(portrait.downloadUrl)}
+                          alt={`${selected.name} reference portrait`}
+                          className="h-full w-full object-cover object-top"
+                        />
+                      ) : (
+                        <div className="flex h-full flex-col items-center justify-center p-3 text-center gap-2">
+                          <UserCircle2 className="h-8 w-8 text-fg-muted" />
+                          <span className="font-mono text-[10px] text-fg-muted">
+                            No portrait linked
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-3 py-1">
+                      <div>
+                        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent">
+                          Identity Reference Sheet
+                        </p>
+                        <p className="mt-1 text-xs text-fg-secondary leading-relaxed">
+                          {selected.physicalAppearance ||
+                            "Add silhouette, hair, garment, and eye cues below so Visual Studio keeps identity consistent across panels."}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" size="xs" asChild>
+                          <Link href={`/projects/${projectId}/visual-studio`}>
+                            <Sparkles className="h-3 w-3" />
+                            Generate Variations
+                          </Link>
+                        </Button>
+                        <Button variant="outline" size="xs" asChild>
+                          <Link href={`/projects/${projectId}/pages`}>
+                            Use in Manga Composer
+                          </Link>
+                        </Button>
+                      </div>
+                      {portrait && (
+                        <p className="font-mono text-[9px] text-fg-muted">
+                          Asset: {portrait.filename} · sha:{portrait.sha256.slice(0, 8)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="grid gap-4 sm:grid-cols-4">
                 <div className="sm:col-span-2 space-y-1.5">

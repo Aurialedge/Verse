@@ -27,7 +27,12 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { logger: ["error", "warn", "log"] });
 
   app.setGlobalPrefix("api/v1");
-  app.use(helmet());
+  app.use(
+    helmet({
+      // Allow authenticated artwork previews from localhost:3000 (Assets, Characters, Konva Composer)
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    })
+  );
   app.use(cookieParser());
 
   const allowedOrigins = env.CORS_ORIGIN.split(",").map((o) => o.trim());
