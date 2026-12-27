@@ -1,4 +1,18 @@
 import "reflect-metadata";
+import * as fs from "fs";
+import * as path from "path";
+
+// Load root or app-local .env automatically using Node 22's built-in loader (no extra dep).
+for (const candidate of [
+  path.resolve(process.cwd(), ".env"),
+  path.resolve(process.cwd(), "../../.env"),
+]) {
+  if (fs.existsSync(candidate) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(candidate);
+    break;
+  }
+}
+
 import { NestFactory } from "@nestjs/core";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
