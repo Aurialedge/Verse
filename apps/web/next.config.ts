@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      konva$: require.resolve("konva/lib/index.js"),
+    };
+    return config;
+  },
 };
 
 export default nextConfig;

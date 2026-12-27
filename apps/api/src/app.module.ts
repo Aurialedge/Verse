@@ -19,6 +19,8 @@ import { AssetsModule } from "./modules/assets/assets.module";
 import { CommentsModule } from "./modules/collaboration/comments.module";
 import { RealtimeModule } from "./modules/collaboration/realtime.gateway";
 import { AiJobsModule } from "./modules/ai-jobs/ai-jobs.module";
+import { VisualStudioModule } from "./modules/visual-studio/visual-studio.module";
+import { ComposerModule } from "./modules/composer/composer.module";
 import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
 
 @Module({
@@ -41,6 +43,8 @@ import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
     CommentsModule,
     RealtimeModule,
     AiJobsModule,
+    VisualStudioModule,
+    ComposerModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

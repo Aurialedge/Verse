@@ -73,6 +73,8 @@ model User {
   comments            Comment[]
   docVersions         DocumentVersion[]
   reviewedAiResults   AiGenerationResult[]
+  visualJobs          VisualGenerationJob[] @relation("VisualJobRequester")
+  reviewedVisuals     VisualVariation[]     @relation("VisualVariationReviewer")
 
   @@map("users")
 }
@@ -206,6 +208,7 @@ model MangaProject {
   docVersions    DocumentVersion[]
   yjsStates      YjsDocumentState[]
   aiResults      AiGenerationResult[]
+  visualJobs     VisualGenerationJob[]
 
   @@index([ownerId, deletedAt])
   @@index([updatedAt(sort: Desc)])
@@ -551,21 +554,132 @@ model Comment {
 }
 
 model MangaPage {
-  id             String    @id @default(uuid()) @db.Uuid
-  projectId      String    @map("project_id") @db.Uuid
-  chapterId      String?   @map("chapter_id") @db.Uuid
-  pageNumber     Int       @map("page_number")
-  layoutTemplate String    @default("4-panel-classic") @map("layout_template")
-  version        Int       @default(1)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
-  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz
+  id               String    @id @default(uuid()) @db.Uuid
+  projectId        String    @map("project_id") @db.Uuid
+  chapterId        String?   @map("chapter_id") @db.Uuid
+  pageNumber       Int       @map("page_number")
+  title            String    @default("")
+  layoutTemplate   String    @default("4-panel-classic") @map("layout_template")
+  canvasWidth      Int       @default(800) @map("canvas_width")
+  canvasHeight     Int       @default(1132) @map("canvas_height")
+  backgroundColor  String    @default("#FAF6EE") @map("background_color")
+  readingDirection String    @default("RTL") @map("reading_direction")
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt        DateTime? @map("deleted_at") @db.Timestamptz
 
-  project MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  chapter Chapter?     @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  project       MangaProject   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chapter       Chapter?       @relation(fields: [chapterId], references: [id], onDelete: SetNull)
+  panels        MangaPanel[]
+  speechBubbles SpeechBubble[]
 
   @@index([projectId, deletedAt])
   @@map("manga_pages")
+}
+
+model MangaPanel {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  assetId     String?  @map("asset_id") @db.Uuid
+  sortOrder   Int      @default(0) @map("sort_order")
+  label       String   @default("")
+  x           Float    @default(0)
+  y           Float    @default(0)
+  width       Float    @default(300)
+  height      Float    @default(300)
+  rotation    Float    @default(0)
+  borderWidth Float    @default(3) @map("border_width")
+  borderColor String   @default("#0E0D0C") @map("border_color")
+  bgColor     String   @default("#EAE2D3") @map("bg_color")
+  cropX       Float    @default(0) @map("crop_x")
+  cropY       Float    @default(0) @map("crop_y")
+  cropScale   Float    @default(1) @map("crop_scale")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  page  MangaPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  asset Asset?    @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([pageId, sortOrder])
+  @@index([projectId])
+  @@map("manga_panels")
+}
+
+model SpeechBubble {
+  id            String   @id @default(uuid()) @db.Uuid
+  projectId     String   @map("project_id") @db.Uuid
+  pageId        String   @map("page_id") @db.Uuid
+  panelId       String?  @map("panel_id") @db.Uuid
+  characterId   String?  @map("character_id") @db.Uuid
+  style         String   @default("SPEECH")
+  speakerLabel  String   @default("") @map("speaker_label")
+  text          String   @default("")
+  x             Float    @default(80)
+  y             Float    @default(80)
+  width         Float    @default(180)
+  height        Float    @default(96)
+  tailDirection String   @default("BOTTOM") @map("tail_direction")
+  fontSize      Float    @default(15) @map("font_size")
+  sortOrder     Int      @default(0) @map("sort_order")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  page MangaPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, sortOrder])
+  @@index([projectId])
+  @@map("speech_bubbles")
+}
+
+model VisualGenerationJob {
+  id                String    @id @default(uuid()) @db.Uuid
+  projectId         String    @map("project_id") @db.Uuid
+  requestedById     String    @map("requested_by_id") @db.Uuid
+  capability        String
+  characterId       String?   @map("character_id") @db.Uuid
+  referenceAssetIds String[]  @default([]) @map("reference_asset_ids")
+  prompt            String
+  negativePrompt    String    @default("") @map("negative_prompt")
+  width             Int       @default(768)
+  height            Int       @default(1024)
+  steps             Int       @default(24)
+  seed              Int?
+  variations        Int       @default(2)
+  idempotencyKey    String    @map("idempotency_key")
+  status            JobStatus @default(PENDING)
+  errorCode         String?   @map("error_code")
+  errorMessage      String?   @map("error_message")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  completedAt       DateTime? @map("completed_at") @db.Timestamptz
+
+  project        MangaProject      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requestedBy    User              @relation("VisualJobRequester", fields: [requestedById], references: [id])
+  variationsList VisualVariation[]
+
+  @@unique([projectId, idempotencyKey])
+  @@index([projectId, createdAt(sort: Desc)])
+  @@map("visual_generation_jobs")
+}
+
+model VisualVariation {
+  id             String    @id @default(uuid()) @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  jobId          String    @map("job_id") @db.Uuid
+  assetId        String?   @map("asset_id") @db.Uuid
+  variationIndex Int       @map("variation_index")
+  seed           Int
+  mimeType       String    @default("image/png") @map("mime_type")
+  storageKey     String?   @map("storage_key")
+  approvalStatus String    @default("PENDING_REVIEW") @map("approval_status")
+  reviewedById   String?   @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime? @map("reviewed_at") @db.Timestamptz
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  job        VisualGenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  reviewedBy User?               @relation("VisualVariationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, approvalStatus, createdAt(sort: Desc)])
+  @@map("visual_variations")
 }
 
 model Asset {
@@ -584,6 +698,7 @@ model Asset {
   deletedAt       DateTime? @map("deleted_at") @db.Timestamptz
 
   project MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  panels  MangaPanel[]
 
   @@index([projectId, deletedAt])
   @@map("assets")

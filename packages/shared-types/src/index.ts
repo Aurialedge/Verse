@@ -725,3 +725,128 @@ export interface AiEngineHealthDto {
   message?: string;
 }
 
+/* ─── Phase 5 Visual Studio & Manga Composer DTOs ─── */
+
+export type PageLayoutTemplate =
+  | "4-panel-classic"
+  | "yonkoma"
+  | "action-splash"
+  | "dialogue-spread"
+  | "blank";
+
+export type BubbleStyle =
+  | "SPEECH"
+  | "THOUGHT"
+  | "SHOUT"
+  | "WHISPER"
+  | "NARRATION";
+
+export type TailDirection = "LEFT" | "RIGHT" | "BOTTOM" | "NONE";
+
+export interface MangaPanelDto {
+  id: string;
+  pageId: string;
+  assetId: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  borderWidth: number;
+  borderColor: string;
+  bgColor: string;
+  cropX: number;
+  cropY: number;
+  cropScale: number;
+}
+
+export interface SpeechBubbleDto {
+  id: string;
+  pageId: string;
+  panelId: string | null;
+  characterId: string | null;
+  style: BubbleStyle;
+  speakerLabel: string;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  tailDirection: TailDirection;
+  fontSize: number;
+  sortOrder: number;
+}
+
+export interface MangaPageDto {
+  id: string;
+  projectId: string;
+  chapterId: string | null;
+  pageNumber: number;
+  title: string;
+  layoutTemplate: PageLayoutTemplate;
+  canvasWidth: number;
+  canvasHeight: number;
+  backgroundColor: string;
+  readingDirection: ReadingDirection;
+  version: number;
+  panels: MangaPanelDto[];
+  speechBubbles: SpeechBubbleDto[];
+  updatedAt: string;
+}
+
+export type VisualCapability =
+  | "CHARACTER_IMAGE_GENERATION"
+  | "BACKGROUND_GENERATION"
+  | "PANEL_GENERATION";
+
+export interface VisualVariationDto {
+  id: string;
+  jobId: string;
+  projectId: string;
+  assetId: string | null;
+  variationIndex: number;
+  seed: number;
+  mimeType: string;
+  imageUrl: string | null;
+  approvalStatus: AiApprovalStatus;
+  reviewedByName: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface VisualGenerationJobDto {
+  id: string;
+  projectId: string;
+  requestedByName: string;
+  capability: VisualCapability;
+  characterId: string | null;
+  characterName: string | null;
+  referenceAssetIds: string[];
+  prompt: string;
+  negativePrompt: string;
+  width: number;
+  height: number;
+  steps: number;
+  seed: number | null;
+  variations: number;
+  idempotencyKey: string;
+  status: AiJobStatus;
+  errorCode: string | null;
+  errorMessage: string | null;
+  deduplicated?: boolean;
+  results: VisualVariationDto[];
+  createdAt: string;
+  completedAt: string | null;
+}
+
+export interface ComfyUiHealthDto {
+  engineReachable: boolean;
+  configured: boolean;
+  reachable: boolean;
+  baseUrl?: string;
+  message?: string;
+}
+

@@ -10,6 +10,7 @@ import type {
   CharacterDto,
   CharacterRelationshipDto,
   CharacterRoleType,
+  ComfyUiHealthDto,
   CommentDto,
   CommentThreadDto,
   CreationMode,
@@ -19,6 +20,9 @@ import type {
   LocationDto,
   LoreCategory,
   LoreEntryDto,
+  MangaPageDto,
+  MangaPanelDto,
+  PageLayoutTemplate,
   ProjectDetailDto,
   ProjectInvitation,
   ProjectMemberDto,
@@ -26,10 +30,13 @@ import type {
   RoleKey,
   SceneDto,
   SessionInfoDto,
+  SpeechBubbleDto,
   StoryArcDto,
   StoryTimelineDto,
   TimelineEventDto,
   UserProfile,
+  VisualCapability,
+  VisualGenerationJobDto,
   WorldDto,
 } from "@verse/shared-types";
 import {
@@ -492,6 +499,84 @@ export const verseApi = {
         `/projects/${projectId}/comments/${threadId}/status`,
         { method: "PATCH", body: JSON.stringify({ status }) }
       ),
+  },
+
+  visual: {
+    health: (projectId: string) =>
+      apiRequest<ComfyUiHealthDto>(`/projects/${projectId}/visual/health`),
+    listJobs: (projectId: string) =>
+      apiRequest<VisualGenerationJobDto[]>(`/projects/${projectId}/visual/jobs`),
+    createJob: (
+      projectId: string,
+      body: {
+        capability: VisualCapability;
+        characterId?: string | null;
+        referenceAssetIds?: string[];
+        prompt: string;
+        negativePrompt?: string;
+        width?: number;
+        height?: number;
+        steps?: number;
+        variations?: number;
+        seed?: number | null;
+        idempotencyKey?: string;
+      }
+    ) =>
+      apiRequest<VisualGenerationJobDto>(`/projects/${projectId}/visual/jobs`, {
+        method: "POST",
+        headers: body.idempotencyKey
+          ? { "Idempotency-Key": body.idempotencyKey }
+          : undefined,
+        body: JSON.stringify(body),
+      }),
+    approveVariation: (projectId: string, variationId: string) =>
+      apiRequest<{ id: string; approvalStatus: string; assetId: string | null }>(
+        `/projects/${projectId}/visual/variations/${variationId}/approve`,
+        { method: "POST" }
+      ),
+    rejectVariation: (projectId: string, variationId: string) =>
+      apiRequest<{ id: string; approvalStatus: string }>(
+        `/projects/${projectId}/visual/variations/${variationId}/reject`,
+        { method: "POST" }
+      ),
+  },
+
+  pages: {
+    list: (projectId: string) =>
+      apiRequest<MangaPageDto[]>(`/projects/${projectId}/pages`),
+    create: (
+      projectId: string,
+      body: {
+        title?: string;
+        layoutTemplate: PageLayoutTemplate;
+        readingDirection?: ReadingDirection;
+      }
+    ) =>
+      apiRequest<MangaPageDto>(`/projects/${projectId}/pages`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    saveComposition: (
+      projectId: string,
+      pageId: string,
+      body: {
+        title?: string;
+        layoutTemplate?: PageLayoutTemplate;
+        backgroundColor?: string;
+        readingDirection?: ReadingDirection;
+        expectedVersion: number;
+        panels: Array<Omit<MangaPanelDto, "pageId" | "imageUrl">>;
+        speechBubbles: Array<Omit<SpeechBubbleDto, "pageId">>;
+      }
+    ) =>
+      apiRequest<MangaPageDto>(`/projects/${projectId}/pages/${pageId}/composition`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      }),
+    remove: (projectId: string, pageId: string) =>
+      apiRequest<void>(`/projects/${projectId}/pages/${pageId}`, {
+        method: "DELETE",
+      }),
   },
 };
 

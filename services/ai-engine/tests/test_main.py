@@ -114,3 +114,53 @@ def test_image_endpoint_reports_unconfigured_comfyui() -> None:
         },
     )
     assert res.status_code == 503
+
+
+def test_image_endpoint_calls_comfyui_and_suppresses_speech_bubbles() -> None:
+    from app.comfyui_client import ComfyUiClient
+
+    captured_negative: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/prompt":
+            import json
+
+            body = json.loads(request.content.decode("utf-8"))
+            captured_negative.append(body["prompt"]["7"]["inputs"]["text"])
+            return httpx.Response(200, json={"prompt_id": "pid-123"})
+        if request.url.path == "/history/pid-123":
+            return httpx.Response(
+                200,
+                json={
+                    "pid-123": {
+                        "outputs": {
+                            "9": {"images": [{"filename": "out.png", "subfolder": "", "type": "output"}]}
+                        }
+                    }
+                },
+            )
+        if request.url.path == "/view":
+            return httpx.Response(200, content=b"\x89PNG\r\n\x1a\nfakebytes")
+        return httpx.Response(404)
+
+    comfy = ComfyUiClient(
+        base_url="http://comfy.local:8188",
+        poll_interval_seconds=0.01,
+        transport=httpx.MockTransport(handler),
+    )
+    app = create_app(settings_override=_settings(None), comfyui_override=comfy)
+    client = TestClient(app)
+    res = client.post(
+        "/v1/generate/image",
+        json={
+            "request_id": "req-5",
+            "project_id": "prj-1",
+            "capability": "PANEL_GENERATION",
+            "prompt": "Rooftop ink silhouette",
+            "variations": 1,
+            "seed": 42,
+        },
+    )
+    assert res.status_code == 200
+    assert len(res.json()["variations"]) == 1
+    assert "speech bubble" in captured_negative[0].lower()

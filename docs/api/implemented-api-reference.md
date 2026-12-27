@@ -168,6 +168,24 @@ Every `/projects/:projectId/*` route runs `JwtAuthGuard → ProjectMembershipGua
 | `POST` | `/projects/:projectId/ai/results/:resultId/reject` | `ai.result.approve` | Marks output `REJECTED`; never modifies canonical content |
 | `POST` | `/projects/:projectId/ai/jobs/recover` | `project.policy.update` | Recovers stale `PROCESSING` worker locks |
 
+### Visual Studio — ComfyUI Generation & Approval (Phase 5)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/visual/health` | `project.read` | Checks FastAPI ComfyUI connectivity |
+| `GET` | `/projects/:projectId/visual/jobs` | `project.read` | Lists visual render history and variations |
+| `POST` | `/projects/:projectId/visual/jobs` | `ai.visual.invoke` + AI Policy | Dispatches ComfyUI variations with idempotency & project-isolated refs |
+| `GET` | `/projects/:projectId/visual/variations/:variationId/image` | `project.read` | Authenticated PNG stream (`nosniff`) |
+| `POST` | `/projects/:projectId/visual/variations/:variationId/approve` | `ai.result.approve` | Promotes variation into canonical `assets` table |
+| `POST` | `/projects/:projectId/visual/variations/:variationId/reject` | `ai.result.approve` | Marks variation rejected (never promoted to Assets) |
+
+### Manga Composer — Structured Pages, Panels & Vector Bubbles (Phase 5)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/pages` | `project.read` | Lists manga pages with panels and speech bubbles |
+| `POST` | `/projects/:projectId/pages` | `page.compose` | Creates page initialized from layout template (`4-panel-classic`, `yonkoma`, `action-splash`, `dialogue-spread`, `blank`) |
+| `PUT` | `/projects/:projectId/pages/:pageId/composition` | `page.compose` | Transactional save of normalized panels + speech bubbles (`expectedVersion` → `409`, asset project isolation) |
+| `DELETE` | `/projects/:projectId/pages/:pageId` | `page.compose` | Soft-deletes manga page |
+
 ---
 
 ## 4. Environment Variables
