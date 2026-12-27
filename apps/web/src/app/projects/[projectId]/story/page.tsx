@@ -71,6 +71,24 @@ function errMsg(err: unknown): string {
   return "Failed to communicate with the API.";
 }
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function plainTextToSafeHtml(text: string): string {
+  const parts = text
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br />")}</p>`);
+  return parts.join("");
+}
+
 function findScene(tree: StoryArcDto[], sceneId: string | null): SceneDto | null {
   if (!sceneId) return null;
   for (const arc of tree) {
@@ -93,6 +111,7 @@ export default function StoryStudioPage() {
   const [collabConnected, setCollabConnected] = React.useState(false);
   const socketRef = React.useRef<ReturnType<typeof createCollabSocket> | null>(null);
   const yDocRef = React.useRef<Y.Doc | null>(null);
+  const activeSceneIdRef = React.useRef<string | null>(null);
   const isRemoteYjsRef = React.useRef(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -185,14 +204,28 @@ export default function StoryStudioPage() {
     void loadTree();
   }, [loadTree]);
 
+  activeSceneIdRef.current = activeSceneId;
+
   // Socket.IO presence & Yjs collaborative sync room lifecycle
   React.useEffect(() => {
     const socket = createCollabSocket();
     socketRef.current = socket;
 
+    const applyRemoteToEditor = (doc: Y.Doc) => {
+      const mergedPlain = doc.getText("prose").toString();
+      const safeHtml = plainTextToSafeHtml(mergedPlain);
+      setEditorHtml(safeHtml);
+      setEditorJson(null);
+      setSyncVersion((v) => v + 1);
+    };
+
     const handleConnect = () => {
       setCollabConnected(true);
-      socket.emit("room:join", { projectId, sceneId: activeSceneId });
+      const currentSceneId = activeSceneIdRef.current;
+      socket.emit("room:join", { projectId, sceneId: currentSceneId });
+      if (currentSceneId) {
+        socket.emit("yjs:sync-request", { projectId, sceneId: currentSceneId });
+      }
     };
     const handleDisconnect = () => setCollabConnected(false);
     const handlePresence = (payload: PresencePayload) => {
@@ -205,12 +238,14 @@ export default function StoryStudioPage() {
       sceneId: string;
       stateBase64: string;
     }) => {
-      if (payload.sceneId !== yDocRef.current?.guid) return;
       const doc = yDocRef.current;
-      if (!doc || !payload.stateBase64) return;
+      if (!doc || payload.sceneId !== doc.guid || !payload.stateBase64) return;
       isRemoteYjsRef.current = true;
       try {
         Y.applyUpdate(doc, base64ToUint8(payload.stateBase64), "remote");
+        if (doc.getText("prose").length > 0) {
+          applyRemoteToEditor(doc);
+        }
       } finally {
         isRemoteYjsRef.current = false;
       }
@@ -224,6 +259,7 @@ export default function StoryStudioPage() {
       isRemoteYjsRef.current = true;
       try {
         Y.applyUpdate(doc, base64ToUint8(payload.updateBase64), "remote");
+        applyRemoteToEditor(doc);
       } finally {
         isRemoteYjsRef.current = false;
       }
@@ -246,7 +282,6 @@ export default function StoryStudioPage() {
       socket.disconnect();
       socketRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
   // Re-bind Y.Doc & scene room focus whenever active scene changes
@@ -856,8 +891,8 @@ export default function StoryStudioPage() {
               <RichTextEditor
                 documentKey={activeScene.id}
                 forceSyncVersion={syncVersion}
-                initialHtml={activeScene.proseContent}
-                initialJson={activeScene.tiptapJson}
+                initialHtml={editorHtml}
+                initialJson={editorJson}
                 onChange={({ html, json }) => {
                   setEditorHtml(html);
                   setEditorJson(json);

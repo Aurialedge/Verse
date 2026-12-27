@@ -10,9 +10,11 @@ import {
   OnModuleInit,
   Param,
   Post,
+  Req,
   UseGuards,
 } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import type { Request } from "express";
 import { Queue, Worker, type Job } from "bullmq";
 import { randomUUID } from "crypto";
 import { z } from "zod";
@@ -89,6 +91,24 @@ export function requiredPermissionForCapability(cap: AiCapability): PermissionKe
 function countWords(text: string): number {
   const plain = text.replace(/<[^>]+>/g, " ").trim();
   return plain ? plain.split(/\s+/).length : 0;
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function textToSafeParagraphHtml(text: string): string {
+  const paragraphs = text
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br />")}</p>`);
+  return paragraphs.join("");
 }
 
 function parseRedisConnection(redisUrl: string) {
@@ -425,7 +445,7 @@ export class AiJobsService implements OnModuleInit, OnModuleDestroy {
       return this.serializeJob(existing, true);
     }
 
-    // If targeting a scene, ensure it belongs to this exact project
+    // If targeting a scene or character, ensure it belongs to this exact project
     if (params.dto.targetType === "SCENE" && params.dto.targetId) {
       const scene = await this.prisma.scene.findFirst({
         where: { id: params.dto.targetId, projectId: params.projectId, deletedAt: null },
@@ -435,6 +455,18 @@ export class AiJobsService implements OnModuleInit, OnModuleDestroy {
         throw new ApiException(
           "NOT_FOUND",
           "Target scene does not belong to this project.",
+          HttpStatus.NOT_FOUND
+        );
+      }
+    } else if (params.dto.targetType === "CHARACTER" && params.dto.targetId) {
+      const character = await this.prisma.character.findFirst({
+        where: { id: params.dto.targetId, projectId: params.projectId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!character) {
+        throw new ApiException(
+          "NOT_FOUND",
+          "Target character does not belong to this project.",
           HttpStatus.NOT_FOUND
         );
       }
@@ -734,10 +766,11 @@ export class AiJobsService implements OnModuleInit, OnModuleDestroy {
           where: { id: result.targetId, projectId: params.projectId, deletedAt: null },
         });
         if (scene) {
+          const safeHtml = textToSafeParagraphHtml(result.outputText);
           const nextProse =
             params.applyMode === "REPLACE"
-              ? `<p>${result.outputText.replace(/\n\n+/g, "</p><p>")}</p>`
-              : `${scene.proseContent}<p>${result.outputText.replace(/\n\n+/g, "</p><p>")}</p>`;
+              ? safeHtml
+              : `${scene.proseContent}${safeHtml}`;
 
           const updatedScene = await tx.scene.update({
             where: { id: scene.id },
@@ -882,7 +915,8 @@ export class AiJobsController {
     @ProjectAuth() auth: ProjectAuthContext,
     @CurrentUser() user: AuthenticatedUser,
     @Body(new ZodValidationPipe(createJobSchema)) dto: CreateAiJobDto,
-    @Headers("idempotency-key") idempotencyHeader?: string
+    @Headers("idempotency-key") idempotencyHeader?: string,
+    @Req() req?: Request
   ) {
     return this.aiJobs.enqueueJob({
       projectId: auth.projectId,
@@ -890,6 +924,7 @@ export class AiJobsController {
       permissions: auth.permissions,
       dto,
       headerIdempotencyKey: idempotencyHeader,
+      ipAddress: req?.ip ?? null,
     });
   }
 

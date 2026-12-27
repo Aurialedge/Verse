@@ -26,6 +26,9 @@ describe("AiJobsService — Policy Enforcement, Idempotency, Recovery & Approval
         findFirst: jest.fn(),
         update: jest.fn(),
       },
+      character: {
+        findFirst: jest.fn(),
+      },
       documentVersion: {
         findFirst: jest.fn(),
         create: jest.fn(),
@@ -163,6 +166,24 @@ describe("AiJobsService — Policy Enforcement, Idempotency, Recovery & Approval
         },
       })
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    prisma.character.findFirst.mockResolvedValue(null);
+    await expect(
+      service.enqueueJob({
+        projectId: "prj-a",
+        actorId: "usr-1",
+        permissions: ["ai.story.invoke"],
+        dto: {
+          capability: "CHARACTER_GENERATION",
+          prompt: "Sheet",
+          targetType: "CHARACTER",
+          targetId: "char-from-prj-b",
+          context: {},
+          temperature: 0.7,
+          maxTokens: 256,
+        },
+      })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("writes PENDING_REVIEW output and never mutates canonical scene during worker execution", async () => {
@@ -254,7 +275,7 @@ describe("AiJobsService — Policy Enforcement, Idempotency, Recovery & Approval
       capability: "STORY_GENERATION",
       targetType: "SCENE",
       targetId: "sc-1",
-      outputText: "A distant bell rings.",
+      outputText: "A distant bell rings. <script>alert(1)</script>",
       approvalStatus: "PENDING_REVIEW",
     });
     prisma.scene.findFirst.mockResolvedValue({
@@ -287,6 +308,13 @@ describe("AiJobsService — Policy Enforcement, Idempotency, Recovery & Approval
 
     expect(res.approvalStatus).toBe("APPROVED");
     expect(res.appliedToSceneVersion).toBe(3);
+    expect(prisma.scene.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          proseContent: "<p>Existing line.</p><p>A distant bell rings. &lt;script&gt;alert(1)&lt;/script&gt;</p>",
+        }),
+      })
+    );
     expect(prisma.documentVersion.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
