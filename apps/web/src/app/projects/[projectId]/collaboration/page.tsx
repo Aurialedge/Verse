@@ -3,21 +3,26 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import {
+  Activity,
   CheckCircle2,
   Copy,
   MessageSquare,
   Trash2,
   UserPlus,
   Users,
+  Wifi,
 } from "lucide-react";
 import { toast } from "sonner";
 import type {
+  ActivityEntryDto,
   CommentThreadDto,
+  PresenceMemberDto,
   ProjectMemberDto,
   RoleKey,
 } from "@verse/shared-types";
 import { verseApi } from "@/lib/api/verse-api";
 import { ApiClientError } from "@/lib/api/http-client";
+import { createCollabSocket, type PresencePayload } from "@/lib/realtime/collab-client";
 import { ApiErrorBanner } from "@/components/verse/api-state-banner";
 import { ConfirmDialog } from "@/components/verse/confirm-dialog";
 import { EmptyState } from "@/components/verse/empty-state";
@@ -43,6 +48,9 @@ export default function CollaborationModulePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const [members, setMembers] = React.useState<ProjectMemberDto[]>([]);
   const [threads, setThreads] = React.useState<CommentThreadDto[]>([]);
+  const [activities, setActivities] = React.useState<ActivityEntryDto[]>([]);
+  const [presence, setPresence] = React.useState<PresenceMemberDto[]>([]);
+  const [rightTab, setRightTab] = React.useState<"threads" | "activity">("threads");
   const [threadFilter, setThreadFilter] = React.useState<"ALL" | "OPEN" | "RESOLVED">("ALL");
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -61,12 +69,14 @@ export default function CollaborationModulePage() {
     setLoading(true);
     setError(null);
     try {
-      const [m, t] = await Promise.all([
+      const [m, t, a] = await Promise.all([
         verseApi.projects.listMembers(projectId),
         verseApi.comments.list(projectId),
+        verseApi.projects.activity(projectId).catch(() => []),
       ]);
       setMembers(m);
       setThreads(t);
+      setActivities(a);
     } catch (err) {
       setError(errMsg(err));
     } finally {
@@ -77,6 +87,17 @@ export default function CollaborationModulePage() {
   React.useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  React.useEffect(() => {
+    const socket = createCollabSocket();
+    socket.on("connect", () => socket.emit("room:join", { projectId }));
+    socket.on("presence:update", (payload: PresencePayload) => {
+      if (payload.projectId === projectId) setPresence(payload.members);
+    });
+    return () => {
+      socket.disconnect();
+    };
+  }, [projectId]);
 
   const handleInvite = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,9 +196,15 @@ export default function CollaborationModulePage() {
             Collaboration
           </h1>
           <p className="mt-1 text-xs text-fg-secondary">
-            Manage collaborators, project roles, one-time invite tokens, and review threads across scenes, characters, and assets.
+            Manage collaborators, project roles, one-time invite tokens, activity logs, and review threads across scenes, characters, and assets.
           </p>
         </div>
+        {presence.length > 0 && (
+          <div className="flex items-center gap-2 rounded-[3px] border border-creator/40 bg-creator/10 px-3 py-1.5 text-[11px] font-mono text-creator">
+            <Wifi className="h-3.5 w-3.5" />
+            <span>{presence.length} online now</span>
+          </div>
+        )}
       </header>
 
       {error && <ApiErrorBanner message={error} onRetry={loadData} />}
@@ -317,33 +344,90 @@ export default function CollaborationModulePage() {
           </div>
         </section>
 
-        {/* Project-Wide Comment Threads */}
+        {/* Right Column: Review Threads & Activity Log */}
         <section className="rounded-[4px] border border-line bg-surface p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-accent" />
-              <h2 className="font-display text-lg font-semibold">Review Threads</h2>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setRightTab("threads")}
+                className={cn(
+                  "flex items-center gap-1.5 text-xs font-semibold cursor-pointer pb-1 border-b-2",
+                  rightTab === "threads"
+                    ? "border-accent text-fg"
+                    : "border-transparent text-fg-muted hover:text-fg"
+                )}
+              >
+                <MessageSquare className="h-3.5 w-3.5 text-accent" />
+                Threads ({threads.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab("activity")}
+                className={cn(
+                  "flex items-center gap-1.5 text-xs font-semibold cursor-pointer pb-1 border-b-2",
+                  rightTab === "activity"
+                    ? "border-accent text-fg"
+                    : "border-transparent text-fg-muted hover:text-fg"
+                )}
+              >
+                <Activity className="h-3.5 w-3.5 text-accent" />
+                Activity ({activities.length})
+              </button>
             </div>
-            <div className="flex gap-1">
-              {(["ALL", "OPEN", "RESOLVED"] as const).map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => setThreadFilter(status)}
-                  className={cn(
-                    "rounded-[2px] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] cursor-pointer",
-                    threadFilter === status
-                      ? "bg-accent text-[#FBF8F1]"
-                      : "text-fg-secondary hover:bg-subtle"
-                  )}
-                >
-                  {status}
-                </button>
-              ))}
-            </div>
+            {rightTab === "threads" && (
+              <div className="flex gap-1">
+                {(["ALL", "OPEN", "RESOLVED"] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setThreadFilter(status)}
+                    className={cn(
+                      "rounded-[2px] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] cursor-pointer",
+                      threadFilter === status
+                        ? "bg-accent text-[#FBF8F1]"
+                        : "text-fg-secondary hover:bg-subtle"
+                    )}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {loading ? (
+          {rightTab === "activity" ? (
+            activities.length === 0 ? (
+              <EmptyState
+                icon={Activity}
+                title="No activity recorded yet"
+                description="Studio mutations, policy changes, invites, and approved AI drafts appear here automatically."
+              />
+            ) : (
+              <ul className="divide-y divide-line max-h-[520px] overflow-y-auto">
+                {activities.map((act) => (
+                  <li key={act.id} className="flex items-start gap-3 py-3">
+                    <span
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-semibold text-white shrink-0"
+                      style={{ backgroundColor: act.actorColor || "#5A554E" }}
+                    >
+                      {act.actorInitials}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-fg">
+                        <strong>{act.actorName}</strong>{" "}
+                        <span className="font-mono text-[11px] text-accent">{act.actionType}</span>{" "}
+                        <span className="text-fg-secondary">{act.targetType}</span>
+                      </p>
+                      <p className="font-mono text-[10px] text-fg-muted mt-0.5">
+                        {new Date(act.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : loading ? (
             <div className="space-y-2">
               {[1, 2].map((i) => (
                 <div key={i} className="h-24 animate-pulse rounded-[3px] bg-subtle" />

@@ -148,6 +148,26 @@ Every `/projects/:projectId/*` route runs `JwtAuthGuard → ProjectMembershipGua
 | `POST` | `/projects/:projectId/comments/:threadId/replies` | `comment.create` | Adds reply (project-isolated) |
 | `PATCH` | `/projects/:projectId/comments/:threadId/status` | `comment.resolve` | Toggles thread `OPEN` / `RESOLVED` |
 
+### Realtime Collaboration — Socket.IO & Yjs (Phase 3)
+- **Namespace:** `/collab` (authenticates using `verse_access_token` HttpOnly cookie + live PostgreSQL `sessions` revocation check).
+- **Events:**
+  - `room:join` (`{ projectId, sceneId? }`) — verifies `project_members`; denies non-members (`NOT_PROJECT_MEMBER`).
+  - `scene:focus` (`{ projectId, sceneId }`) — updates presence focus & switches scene room.
+  - `presence:update` — broadcast member presence (`displayName`, `role`, `avatarColor`, `sceneId`).
+  - `yjs:sync-request` / `yjs:sync-state` — sends base64 CRDT state persisted in `yjs_document_states`.
+  - `yjs:update` — requires `story.write`; merges CRDT update server-side & broadcasts to exact project/scene room.
+
+### AI Jobs, BullMQ Queue & Approval Gate (Phase 4)
+| Method | Path | Permission | Description |
+|---|---|---|---|
+| `GET` | `/projects/:projectId/ai/health` | `project.read` | Checks FastAPI AI engine, Ollama, and BullMQ queue status |
+| `GET` | `/projects/:projectId/ai/jobs` | `project.read` | Lists generation history & results for project |
+| `GET` | `/projects/:projectId/ai/jobs/:jobId` | `project.read` | Single job + result (project-isolated) |
+| `POST` | `/projects/:projectId/ai/jobs` | `ai.*.invoke` + AI Policy | Enqueues async BullMQ job with `Idempotency-Key` deduplication; blocks `CREATOR` & disabled caps |
+| `POST` | `/projects/:projectId/ai/results/:resultId/approve` | `ai.result.approve` | Explicitly approves output (`APPEND` / `REPLACE`) & records immutable `AI_APPROVED` snapshot |
+| `POST` | `/projects/:projectId/ai/results/:resultId/reject` | `ai.result.approve` | Marks output `REJECTED`; never modifies canonical content |
+| `POST` | `/projects/:projectId/ai/jobs/recover` | `project.policy.update` | Recovers stale `PROCESSING` worker locks |
+
 ---
 
 ## 4. Environment Variables
@@ -167,4 +187,8 @@ Every `/projects/:projectId/*` route runs `JwtAuthGuard → ProjectMembershipGua
 | `COOKIE_DOMAIN` | unset | No | Optional cookie domain |
 | `COOKIE_SECURE` | `false` in dev, `true` in prod | No | Sets `Secure` attribute on auth cookies |
 | `LOCAL_STORAGE_DIR` | `./storage-local` | No | Local filesystem directory for Phase 2B asset uploads (ignored by git) |
+| `AI_ENGINE_URL` | `http://localhost:8100` | No | Internal URL of FastAPI AI Engine (`services/ai-engine`) |
+| `AI_ENGINE_INTERNAL_KEY` | unset in dev | **Yes** | Shared secret sent as `X-Verse-Internal-Key` to FastAPI |
+| `AI_ENGINE_TIMEOUT_MS` | `65000` | No | Timeout for AI Engine generation calls |
+| `AI_STALE_LOCK_MS` | `300000` | No | Threshold before stuck `PROCESSING` worker jobs are recovered |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:4000/api/v1` | Yes | Frontend API base URL |

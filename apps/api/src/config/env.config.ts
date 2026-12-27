@@ -25,6 +25,10 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === "true"),
+  AI_ENGINE_URL: z.string().url().default("http://localhost:8100"),
+  AI_ENGINE_INTERNAL_KEY: z.string().optional(),
+  AI_ENGINE_TIMEOUT_MS: z.coerce.number().int().positive().default(65_000),
+  AI_STALE_LOCK_MS: z.coerce.number().int().positive().default(300_000),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 

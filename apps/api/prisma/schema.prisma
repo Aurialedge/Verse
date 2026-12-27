@@ -72,6 +72,7 @@ model User {
   commentThreads      CommentThread[]
   comments            Comment[]
   docVersions         DocumentVersion[]
+  reviewedAiResults   AiGenerationResult[]
 
   @@map("users")
 }
@@ -203,6 +204,8 @@ model MangaProject {
   timelines      StoryTimeline[]
   commentThreads CommentThread[]
   docVersions    DocumentVersion[]
+  yjsStates      YjsDocumentState[]
+  aiResults      AiGenerationResult[]
 
   @@index([ownerId, deletedAt])
   @@index([updatedAt(sort: Desc)])
@@ -650,6 +653,10 @@ model AiGenerationJob {
   status         JobStatus @default(PENDING)
   attemptCount   Int       @default(0) @map("attempt_count")
   maxAttempts    Int       @default(3) @map("max_attempts")
+  bullJobId      String?   @map("bull_job_id")
+  lockedBy       String?   @map("locked_by")
+  lockedAt       DateTime? @map("locked_at") @db.Timestamptz
+  nextRetryAt    DateTime? @map("next_retry_at") @db.Timestamptz
   inputPayload   Json      @map("input_payload")
   errorCode      String?   @map("error_code")
   errorMessage   String?   @map("error_message")
@@ -657,12 +664,54 @@ model AiGenerationJob {
   updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz
   completedAt    DateTime? @map("completed_at") @db.Timestamptz
 
-  project     MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  requestedBy User         @relation(fields: [requestedById], references: [id])
+  project     MangaProject        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requestedBy User                @relation(fields: [requestedById], references: [id])
+  result      AiGenerationResult?
 
   @@unique([projectId, idempotencyKey])
   @@index([projectId, status])
+  @@index([status, lockedAt])
   @@map("ai_generation_jobs")
+}
+
+model AiGenerationResult {
+  id               String    @id @default(uuid()) @db.Uuid
+  projectId        String    @map("project_id") @db.Uuid
+  jobId            String    @unique @map("job_id") @db.Uuid
+  capability       String
+  targetType       String    @default("SCENE") @map("target_type")
+  targetId         String?   @map("target_id") @db.Uuid
+  outputText       String    @map("output_text")
+  structuredOutput Json?     @map("structured_output")
+  modelName        String    @default("unknown") @map("model_name")
+  promptSummary    String    @default("") @map("prompt_summary")
+  approvalStatus   String    @default("PENDING_REVIEW") @map("approval_status")
+  reviewedById     String?   @map("reviewed_by_id") @db.Uuid
+  reviewNote       String    @default("") @map("review_note")
+  reviewedAt       DateTime? @map("reviewed_at") @db.Timestamptz
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  project    MangaProject    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  job        AiGenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  reviewedBy User?           @relation(fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([projectId, approvalStatus, createdAt(sort: Desc)])
+  @@map("ai_generation_results")
+}
+
+model YjsDocumentState {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @map("project_id") @db.Uuid
+  entityType  String   @default("SCENE") @map("entity_type")
+  entityId    String   @map("entity_id") @db.Uuid
+  stateUpdate Bytes    @map("state_update")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  project MangaProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([entityType, entityId])
+  @@index([projectId])
+  @@map("yjs_document_states")
 }
 
 model OutboxEvent {

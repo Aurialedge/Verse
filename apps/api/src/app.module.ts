@@ -17,6 +17,8 @@ import { CharactersModule } from "./modules/characters/characters.module";
 import { StoryModule } from "./modules/story/story.module";
 import { AssetsModule } from "./modules/assets/assets.module";
 import { CommentsModule } from "./modules/collaboration/comments.module";
+import { RealtimeModule } from "./modules/collaboration/realtime.gateway";
+import { AiJobsModule } from "./modules/ai-jobs/ai-jobs.module";
 import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
 
 @Module({
@@ -37,6 +39,8 @@ import { RequestIdMiddleware } from "./common/middleware/request-id.middleware";
     StoryModule,
     AssetsModule,
     CommentsModule,
+    RealtimeModule,
+    AiJobsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -15,23 +15,36 @@ import {
   Save,
   Sparkles,
   Trash2,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
+import * as Y from "yjs";
 import { toast } from "sonner";
-import type {
-  CommentThreadDto,
-  CreationMode,
-  DialogueDelivery,
-  DocumentVersionDto,
-  SceneDto,
-  StoryArcDto,
+import {
+  DEFAULT_CAPABILITIES_BY_MODE,
+  type AiCapabilityMap,
+  type CommentThreadDto,
+  type CreationMode,
+  type DialogueDelivery,
+  type DocumentVersionDto,
+  type PresenceMemberDto,
+  type SceneDto,
+  type StoryArcDto,
 } from "@verse/shared-types";
 import { verseApi } from "@/lib/api/verse-api";
 import { ApiClientError } from "@/lib/api/http-client";
+import {
+  base64ToUint8,
+  createCollabSocket,
+  uint8ToBase64,
+  type PresencePayload,
+} from "@/lib/realtime/collab-client";
 import { ApiErrorBanner } from "@/components/verse/api-state-banner";
 import { AutosaveIndicator, type SaveStatus } from "@/components/verse/autosave-indicator";
 import { CreationModeBadge } from "@/components/verse/creation-mode-badge";
 import { EmptyState } from "@/components/verse/empty-state";
 import { RichTextEditor } from "@/features/story/rich-text-editor";
+import { AiAssistancePanel } from "@/features/story/ai-assistance-panel";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import {
@@ -43,7 +56,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-type InspectorTab = "history" | "comments";
+type InspectorTab = "history" | "comments" | "ai";
 const DELIVERIES: DialogueDelivery[] = [
   "SPEECH",
   "THOUGHT",
@@ -73,6 +86,14 @@ export default function StoryStudioPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const [tree, setTree] = React.useState<StoryArcDto[]>([]);
   const [creationMode, setCreationMode] = React.useState<CreationMode>("LIMITED_AI");
+  const [aiCapabilities, setAiCapabilities] = React.useState<AiCapabilityMap>(
+    DEFAULT_CAPABILITIES_BY_MODE.LIMITED_AI
+  );
+  const [presence, setPresence] = React.useState<PresenceMemberDto[]>([]);
+  const [collabConnected, setCollabConnected] = React.useState(false);
+  const socketRef = React.useRef<ReturnType<typeof createCollabSocket> | null>(null);
+  const yDocRef = React.useRef<Y.Doc | null>(null);
+  const isRemoteYjsRef = React.useRef(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -132,7 +153,10 @@ export default function StoryStudioPage() {
         verseApi.story.getTree(projectId),
         verseApi.projects.get(projectId).catch(() => null),
       ]);
-      if (proj) setCreationMode(proj.creationMode);
+      if (proj) {
+        setCreationMode(proj.creationMode);
+        setAiCapabilities(proj.aiCapabilities);
+      }
       setTree(arcs);
 
       const expanded: Record<string, boolean> = {};
@@ -160,6 +184,98 @@ export default function StoryStudioPage() {
   React.useEffect(() => {
     void loadTree();
   }, [loadTree]);
+
+  // Socket.IO presence & Yjs collaborative sync room lifecycle
+  React.useEffect(() => {
+    const socket = createCollabSocket();
+    socketRef.current = socket;
+
+    const handleConnect = () => {
+      setCollabConnected(true);
+      socket.emit("room:join", { projectId, sceneId: activeSceneId });
+    };
+    const handleDisconnect = () => setCollabConnected(false);
+    const handlePresence = (payload: PresencePayload) => {
+      if (payload.projectId === projectId) {
+        setPresence(payload.members);
+      }
+    };
+    const handleSyncState = (payload: {
+      projectId: string;
+      sceneId: string;
+      stateBase64: string;
+    }) => {
+      if (payload.sceneId !== yDocRef.current?.guid) return;
+      const doc = yDocRef.current;
+      if (!doc || !payload.stateBase64) return;
+      isRemoteYjsRef.current = true;
+      try {
+        Y.applyUpdate(doc, base64ToUint8(payload.stateBase64), "remote");
+      } finally {
+        isRemoteYjsRef.current = false;
+      }
+    };
+    const handleRemoteUpdate = (payload: {
+      sceneId: string;
+      updateBase64: string;
+    }) => {
+      const doc = yDocRef.current;
+      if (!doc || payload.sceneId !== doc.guid) return;
+      isRemoteYjsRef.current = true;
+      try {
+        Y.applyUpdate(doc, base64ToUint8(payload.updateBase64), "remote");
+      } finally {
+        isRemoteYjsRef.current = false;
+      }
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("connect_error", handleDisconnect);
+    socket.on("presence:update", handlePresence);
+    socket.on("yjs:sync-state", handleSyncState);
+    socket.on("yjs:update", handleRemoteUpdate);
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("connect_error", handleDisconnect);
+      socket.off("presence:update", handlePresence);
+      socket.off("yjs:sync-state", handleSyncState);
+      socket.off("yjs:update", handleRemoteUpdate);
+      socket.disconnect();
+      socketRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  // Re-bind Y.Doc & scene room focus whenever active scene changes
+  React.useEffect(() => {
+    if (!activeSceneId) return;
+    const doc = new Y.Doc({ guid: activeSceneId });
+    yDocRef.current = doc;
+
+    const handleDocUpdate = (update: Uint8Array, origin: unknown) => {
+      if (origin === "remote" || isRemoteYjsRef.current) return;
+      socketRef.current?.emit("yjs:update", {
+        projectId,
+        sceneId: activeSceneId,
+        updateBase64: uint8ToBase64(update),
+      });
+    };
+    doc.on("update", handleDocUpdate);
+
+    if (socketRef.current?.connected) {
+      socketRef.current.emit("scene:focus", { projectId, sceneId: activeSceneId });
+      socketRef.current.emit("yjs:sync-request", { projectId, sceneId: activeSceneId });
+    }
+
+    return () => {
+      doc.off("update", handleDocUpdate);
+      doc.destroy();
+      if (yDocRef.current === doc) yDocRef.current = null;
+    };
+  }, [activeSceneId, projectId]);
 
   React.useEffect(() => {
     hydrateScene(activeScene);
@@ -501,6 +617,32 @@ export default function StoryStudioPage() {
             物語 · Story Studio
           </span>
           <CreationModeBadge mode={creationMode} />
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-[3px] border px-2 py-0.5 font-mono text-[10px]",
+              collabConnected
+                ? "border-creator/40 bg-creator/10 text-creator"
+                : "border-line bg-elevated text-fg-muted"
+            )}
+            title="Real-time Socket.IO & Yjs sync status"
+          >
+            {collabConnected ? <Wifi className="h-3 w-3" /> : <WifiOff className="h-3 w-3" />}
+            {collabConnected ? `Live · ${presence.length || 1}` : "Offline"}
+          </span>
+          {presence.length > 0 && (
+            <div className="hidden sm:flex items-center -space-x-1.5">
+              {presence.slice(0, 5).map((m) => (
+                <span
+                  key={m.socketId}
+                  title={`${m.displayName} (${m.role})`}
+                  className="flex h-6 w-6 items-center justify-center rounded-full border border-surface text-[9px] font-semibold text-white"
+                  style={{ backgroundColor: m.avatarColor || "#C63A2A" }}
+                >
+                  {m.displayName.slice(0, 2).toUpperCase()}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -719,6 +861,17 @@ export default function StoryStudioPage() {
                 onChange={({ html, json }) => {
                   setEditorHtml(html);
                   setEditorJson(json);
+                  const doc = yDocRef.current;
+                  if (doc && collabConnected && !isRemoteYjsRef.current) {
+                    const plain = html.replace(/<[^>]+>/g, "").trim();
+                    const yText = doc.getText("prose");
+                    if (yText.toString() !== plain) {
+                      doc.transact(() => {
+                        yText.delete(0, yText.length);
+                        if (plain) yText.insert(0, plain);
+                      }, "local");
+                    }
+                  }
                 }}
                 onSaveShortcut={() => void handleSaveScene()}
               />
@@ -823,25 +976,25 @@ export default function StoryStudioPage() {
         {/* Right Pane: Immutable Version History & Anchored Comments */}
         {inspectorOpen && (
           <aside className="border-t lg:border-t-0 lg:border-l border-line bg-surface/60 flex flex-col">
-            <div className="grid grid-cols-2 border-b border-line">
+            <div className="grid grid-cols-3 border-b border-line">
               <button
                 type="button"
                 onClick={() => setInspectorTab("history")}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium border-b-2 cursor-pointer",
+                  "flex items-center justify-center gap-1 py-2.5 text-[11px] font-medium border-b-2 cursor-pointer",
                   inspectorTab === "history"
                     ? "border-accent text-fg"
                     : "border-transparent text-fg-secondary hover:text-fg"
                 )}
               >
                 <History className="h-3.5 w-3.5" />
-                Versions ({versions.length})
+                v{versions.length}
               </button>
               <button
                 type="button"
                 onClick={() => setInspectorTab("comments")}
                 className={cn(
-                  "flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium border-b-2 cursor-pointer",
+                  "flex items-center justify-center gap-1 py-2.5 text-[11px] font-medium border-b-2 cursor-pointer",
                   inspectorTab === "comments"
                     ? "border-accent text-fg"
                     : "border-transparent text-fg-secondary hover:text-fg"
@@ -850,9 +1003,40 @@ export default function StoryStudioPage() {
                 <MessageSquare className="h-3.5 w-3.5" />
                 Notes ({threads.length})
               </button>
+              <button
+                type="button"
+                onClick={() => setInspectorTab("ai")}
+                className={cn(
+                  "flex items-center justify-center gap-1 py-2.5 text-[11px] font-medium border-b-2 cursor-pointer",
+                  inspectorTab === "ai"
+                    ? "border-accent text-fg"
+                    : "border-transparent text-fg-secondary hover:text-fg"
+                )}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                AI Desk
+              </button>
             </div>
 
-            {!activeScene ? (
+            {inspectorTab === "ai" ? (
+              <AiAssistancePanel
+                projectId={projectId}
+                sceneId={activeScene?.id ?? null}
+                sceneTitle={sceneTitle}
+                sceneProse={editorHtml}
+                creationMode={creationMode}
+                capabilities={aiCapabilities}
+                onApproved={() => {
+                  void loadTree();
+                  if (activeScene) {
+                    void verseApi.story
+                      .listVersions(projectId, activeScene.id)
+                      .then(setVersions)
+                      .catch(() => undefined);
+                  }
+                }}
+              />
+            ) : !activeScene ? (
               <p className="p-4 text-xs text-fg-muted">
                 Open a scene to inspect version snapshots and anchored review threads.
               </p>

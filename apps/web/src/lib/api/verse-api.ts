@@ -1,5 +1,9 @@
 import type {
+  ActivityEntryDto,
+  AiCapability,
   AiCapabilityMap,
+  AiEngineHealthDto,
+  AiGenerationJobDto,
   AiPolicyDto,
   AssetDto,
   ChapterDto,
@@ -167,6 +171,52 @@ export const verseApi = {
       apiRequest<void>(`/projects/${projectId}/members/${userId}`, {
         method: "DELETE",
       }),
+    activity: (projectId: string) =>
+      apiRequest<ActivityEntryDto[]>(`/projects/${projectId}/activity`),
+  },
+
+  ai: {
+    health: (projectId: string) =>
+      apiRequest<AiEngineHealthDto>(`/projects/${projectId}/ai/health`),
+    listJobs: (projectId: string) =>
+      apiRequest<AiGenerationJobDto[]>(`/projects/${projectId}/ai/jobs`),
+    createJob: (
+      projectId: string,
+      body: {
+        capability: AiCapability;
+        prompt: string;
+        targetType?: "SCENE" | "CHARACTER" | "WORLD" | "DIALOGUE";
+        targetId?: string | null;
+        context?: Record<string, string>;
+        idempotencyKey?: string;
+      }
+    ) =>
+      apiRequest<AiGenerationJobDto>(`/projects/${projectId}/ai/jobs`, {
+        method: "POST",
+        headers: body.idempotencyKey
+          ? { "Idempotency-Key": body.idempotencyKey }
+          : undefined,
+        body: JSON.stringify(body),
+      }),
+    approveResult: (
+      projectId: string,
+      resultId: string,
+      body: { applyMode: "APPEND" | "REPLACE"; reviewNote?: string }
+    ) =>
+      apiRequest<{ id: string; approvalStatus: string; appliedToSceneVersion: number | null }>(
+        `/projects/${projectId}/ai/results/${resultId}/approve`,
+        { method: "POST", body: JSON.stringify(body) }
+      ),
+    rejectResult: (projectId: string, resultId: string, reviewNote?: string) =>
+      apiRequest<{ id: string; approvalStatus: string }>(
+        `/projects/${projectId}/ai/results/${resultId}/reject`,
+        { method: "POST", body: JSON.stringify({ reviewNote: reviewNote ?? "" }) }
+      ),
+    recoverStaleJobs: (projectId: string) =>
+      apiRequest<{ requeued: number; failed: number }>(
+        `/projects/${projectId}/ai/jobs/recover`,
+        { method: "POST" }
+      ),
   },
 
   invitations: {

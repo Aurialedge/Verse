@@ -20,6 +20,10 @@ export class AuditService {
       | "PROJECT_CREATED"
       | "PROJECT_DELETED"
       | "AI_DENIED"
+      | "AI_JOB_ENQUEUED"
+      | "AI_OUTPUT_APPROVED"
+      | "AI_OUTPUT_REJECTED"
+      | "AI_JOB_RECOVERED"
       | "SESSION_REUSE_DETECTED";
     beforeState?: Record<string, unknown> | null;
     afterState?: Record<string, unknown> | null;

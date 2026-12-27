@@ -645,3 +645,83 @@ export interface CommentThreadDto {
   createdAt: string;
 }
 
+/* ─── Phase 3 & 4 Realtime Collaboration & AI Jobs DTOs ─── */
+
+export interface PresenceMemberDto {
+  socketId: string;
+  userId: string;
+  displayName: string;
+  avatarColor: string;
+  role: RoleKey;
+  sceneId: string | null;
+  lastSeenAt: string;
+}
+
+export interface ActivityEntryDto {
+  id: string;
+  projectId: string;
+  actorName: string;
+  actorInitials: string;
+  actorColor: string;
+  actionType: string;
+  targetType: string;
+  targetId: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export type AiJobStatus =
+  | "PENDING"
+  | "QUEUED"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCEL_REQUESTED"
+  | "CANCELLED";
+
+export type AiApprovalStatus = "PENDING_REVIEW" | "APPROVED" | "REJECTED";
+
+export interface AiGenerationResultDto {
+  id: string;
+  jobId: string;
+  projectId: string;
+  capability: AiCapability;
+  targetType: "SCENE" | "CHARACTER" | "WORLD" | "DIALOGUE";
+  targetId: string | null;
+  outputText: string;
+  modelName: string;
+  promptSummary: string;
+  approvalStatus: AiApprovalStatus;
+  reviewedByName: string | null;
+  reviewNote: string;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface AiGenerationJobDto {
+  id: string;
+  projectId: string;
+  requestedByName: string;
+  capability: AiCapability;
+  idempotencyKey: string;
+  status: AiJobStatus;
+  attemptCount: number;
+  maxAttempts: number;
+  errorCode: string | null;
+  errorMessage: string | null;
+  inputPayload: Record<string, unknown>;
+  result: AiGenerationResultDto | null;
+  deduplicated?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface AiEngineHealthDto {
+  engineReachable: boolean;
+  ollamaReachable: boolean;
+  defaultModel: string | null;
+  queueConnected: boolean;
+  message?: string;
+}
+
