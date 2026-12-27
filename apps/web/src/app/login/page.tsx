@@ -12,6 +12,8 @@ import { AuthShell } from "@/components/verse/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useVerseStore } from "@/stores/verse-store";
+import { verseApi } from "@/lib/api/verse-api";
+import { ApiClientError } from "@/lib/api/http-client";
 
 const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
@@ -34,10 +36,25 @@ export default function LoginPage() {
     defaultValues: { email: "ren@aurialedge.studio", password: "" },
   });
 
+  const [apiError, setApiError] = React.useState<string | null>(null);
+
   const onSubmit = async (values: LoginValues) => {
-    login(values.email);
-    toast.success("Signed in to VERSE Studio");
-    router.push("/dashboard");
+    setApiError(null);
+    try {
+      const { user } = await verseApi.auth.login({
+        email: values.email,
+        password: values.password,
+      });
+      login(user.email);
+      toast.success(`Signed in as ${user.displayName}`);
+      router.push("/dashboard");
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : "Unable to sign in. Verify the backend API is running.";
+      setApiError(message);
+    }
   };
 
   return (
@@ -96,6 +113,15 @@ export default function LoginPage() {
             <p className="text-xs text-danger">{errors.password.message}</p>
           )}
         </div>
+
+        {apiError && (
+          <div
+            role="alert"
+            className="rounded-[3px] border border-danger/35 bg-danger-soft px-3 py-2 text-xs text-danger"
+          >
+            {apiError}
+          </div>
+        )}
 
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Signing in…" : "Sign in to Studio"}

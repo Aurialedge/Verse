@@ -1,6 +1,6 @@
 {
   "name": "verse-monorepo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "VERSE — Collaborative AI-Powered Manga Creation Platform",
   "workspaces": [
@@ -9,10 +9,17 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=@verse/web",
-    "build": "npm run build --workspace=@verse/shared-types && npm run build --workspace=@verse/web",
+    "dev:api": "npm run start:dev --workspace=@verse/api",
+    "build": "npm run build --workspace=@verse/shared-types && npm run build --workspace=@verse/api && npm run build --workspace=@verse/web",
     "build:web": "npm run build --workspace=@verse/web",
-    "typecheck": "npm run typecheck --workspace=@verse/shared-types && npm run typecheck --workspace=@verse/web",
-    "lint": "npm run lint --workspace=@verse/web"
+    "build:api": "npm run build --workspace=@verse/shared-types && npm run build --workspace=@verse/api",
+    "typecheck": "npm run typecheck --workspace=@verse/shared-types && npm run typecheck --workspace=@verse/api && npm run typecheck --workspace=@verse/web",
+    "lint": "npm run lint --workspace=@verse/web",
+    "test:api": "npm run test --workspace=@verse/api",
+    "db:generate": "npm run prisma:generate --workspace=@verse/api",
+    "db:migrate": "npm run prisma:migrate --workspace=@verse/api",
+    "db:migrate:deploy": "npm run prisma:deploy --workspace=@verse/api",
+    "db:seed": "npm run prisma:seed --workspace=@verse/api"
   },
   "engines": {
     "node": ">=20.0.0",

@@ -216,3 +216,223 @@ export interface ProjectTemplate {
   defaultWorldName: string;
   defaultWorldSetting: string;
 }
+
+/* ─── Phase 2 Core Backend RBAC & API Contract Types ─── */
+
+export type PermissionKey =
+  | "project.read"
+  | "project.update"
+  | "project.delete"
+  | "project.policy.update"
+  | "project.audit.read"
+  | "member.invite"
+  | "member.remove"
+  | "member.role.update"
+  | "world.write"
+  | "character.write"
+  | "story.write"
+  | "story.approve"
+  | "asset.upload"
+  | "asset.delete"
+  | "page.compose"
+  | "comment.create"
+  | "comment.resolve"
+  | "ai.story.invoke"
+  | "ai.visual.invoke"
+  | "ai.analysis.invoke"
+  | "ai.result.approve"
+  | "export.create";
+
+export const ALL_PERMISSIONS: Array<{ key: PermissionKey; category: string }> = [
+  { key: "project.read", category: "project" },
+  { key: "project.update", category: "project" },
+  { key: "project.delete", category: "project" },
+  { key: "project.policy.update", category: "policy" },
+  { key: "project.audit.read", category: "policy" },
+  { key: "member.invite", category: "membership" },
+  { key: "member.remove", category: "membership" },
+  { key: "member.role.update", category: "membership" },
+  { key: "world.write", category: "universe" },
+  { key: "character.write", category: "universe" },
+  { key: "story.write", category: "story" },
+  { key: "story.approve", category: "story" },
+  { key: "asset.upload", category: "assets" },
+  { key: "asset.delete", category: "assets" },
+  { key: "page.compose", category: "publishing" },
+  { key: "comment.create", category: "collaboration" },
+  { key: "comment.resolve", category: "collaboration" },
+  { key: "ai.story.invoke", category: "ai" },
+  { key: "ai.visual.invoke", category: "ai" },
+  { key: "ai.analysis.invoke", category: "ai" },
+  { key: "ai.result.approve", category: "ai" },
+  { key: "export.create", category: "publishing" },
+];
+
+export const DEFAULT_ROLE_PERMISSIONS: Record<RoleKey, PermissionKey[]> = {
+  OWNER: ALL_PERMISSIONS.map((p) => p.key),
+  ADMIN: [
+    "project.read",
+    "project.update",
+    "project.audit.read",
+    "member.invite",
+    "member.remove",
+    "member.role.update",
+    "world.write",
+    "character.write",
+    "story.write",
+    "story.approve",
+    "asset.upload",
+    "asset.delete",
+    "page.compose",
+    "comment.create",
+    "comment.resolve",
+    "ai.story.invoke",
+    "ai.visual.invoke",
+    "ai.analysis.invoke",
+    "ai.result.approve",
+    "export.create",
+  ],
+  WRITER: [
+    "project.read",
+    "world.write",
+    "character.write",
+    "story.write",
+    "asset.upload",
+    "comment.create",
+    "comment.resolve",
+    "ai.story.invoke",
+    "ai.analysis.invoke",
+    "ai.result.approve",
+  ],
+  ILLUSTRATOR: [
+    "project.read",
+    "character.write",
+    "asset.upload",
+    "asset.delete",
+    "page.compose",
+    "comment.create",
+    "comment.resolve",
+    "ai.visual.invoke",
+    "ai.result.approve",
+    "export.create",
+  ],
+  EDITOR: [
+    "project.read",
+    "story.approve",
+    "comment.create",
+    "comment.resolve",
+    "ai.analysis.invoke",
+    "ai.result.approve",
+    "export.create",
+  ],
+  VIEWER: ["project.read"],
+};
+
+export type ApiErrorCode =
+  | "UNAUTHORIZED"
+  | "INVALID_CREDENTIALS"
+  | "SESSION_EXPIRED"
+  | "CSRF_INVALID"
+  | "FORBIDDEN"
+  | "NOT_PROJECT_MEMBER"
+  | "INSUFFICIENT_PERMISSION"
+  | "AI_DISABLED_IN_CREATOR_MODE"
+  | "AI_CAPABILITY_DISABLED"
+  | "AI_SERVICE_UNAVAILABLE"
+  | "VERSION_CONFLICT"
+  | "VALIDATION_ERROR"
+  | "CONFLICT"
+  | "RATE_LIMITED"
+  | "NOT_FOUND"
+  | "INVITATION_EXPIRED"
+  | "INVITATION_INVALID"
+  | "OWNER_CONSTRAINT_VIOLATION"
+  | "INTERNAL_ERROR";
+
+export interface ApiEnvelope<T> {
+  data: T;
+  meta: {
+    requestId: string;
+    nextCursor?: string | null;
+    hasMore?: boolean;
+    total?: number;
+  };
+}
+
+export interface ApiErrorEnvelope {
+  error: {
+    code: ApiErrorCode;
+    message: string;
+    details?: Record<string, unknown>;
+    requestId: string;
+  };
+}
+
+export interface AiPolicyDto {
+  id: string;
+  projectId: string;
+  creationMode: CreationMode;
+  capabilities: AiCapabilityMap;
+  version: number;
+  updatedAt: string;
+}
+
+export interface ProjectDetailDto {
+  id: string;
+  ownerId: string;
+  title: string;
+  slug: string;
+  description: string;
+  genre: string;
+  coverImage: string;
+  creationMode: CreationMode;
+  readingDirection: ReadingDirection;
+  status: ProjectStatus;
+  role: RoleKey;
+  permissions: PermissionKey[];
+  aiCapabilities: AiCapabilityMap;
+  worldName: string;
+  worldSetting: string;
+  version: number;
+  counts: {
+    arcs: number;
+    chapters: number;
+    scenes: number;
+    characters: number;
+    locations: number;
+    pages: number;
+    assets: number;
+    pendingReviews: number;
+  };
+  collaborators: Array<{
+    id: string;
+    name: string;
+    initials: string;
+    role: RoleKey;
+    color: string;
+    online: boolean;
+  }>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProjectMemberDto {
+  id: string;
+  userId: string;
+  displayName: string;
+  email: string;
+  handle: string;
+  avatarColor: string;
+  role: RoleKey;
+  joinedAt: string;
+}
+
+export interface SessionInfoDto {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  expiresAt: string;
+  createdAt: string;
+  current?: boolean;
+}
+

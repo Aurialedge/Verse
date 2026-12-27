@@ -1,0 +1,4 @@
+-- Enable required PostgreSQL extensions for VERSE
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "citext";
+CREATE EXTENSION IF NOT EXISTS "vector";

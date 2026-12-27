@@ -12,6 +12,8 @@ import { AuthShell } from "@/components/verse/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useVerseStore } from "@/stores/verse-store";
+import { verseApi } from "@/lib/api/verse-api";
+import { ApiClientError } from "@/lib/api/http-client";
 
 const signupSchema = z.object({
   displayName: z.string().min(2, "Display name must be at least 2 characters"),
@@ -44,10 +46,26 @@ export default function SignupPage() {
       (/[^A-Za-z0-9]/.test(pw) ? 1 : 0)
   );
 
+  const [apiError, setApiError] = React.useState<string | null>(null);
+
   const onSubmit = async (values: SignupValues) => {
-    signup(values.displayName, values.email);
-    toast.success("Account created — let's personalize your studio");
-    router.push("/onboarding");
+    setApiError(null);
+    try {
+      const { user } = await verseApi.auth.register({
+        displayName: values.displayName,
+        email: values.email,
+        password: values.password,
+      });
+      signup(user.displayName, user.email);
+      toast.success("Account created — let's personalize your studio");
+      router.push("/onboarding");
+    } catch (err) {
+      const message =
+        err instanceof ApiClientError
+          ? err.message
+          : "Unable to register. Verify the backend API is running.";
+      setApiError(message);
+    }
   };
 
   return (
@@ -130,6 +148,15 @@ export default function SignupPage() {
             <p className="text-xs text-danger">{errors.password.message}</p>
           )}
         </div>
+
+        {apiError && (
+          <div
+            role="alert"
+            className="rounded-[3px] border border-danger/35 bg-danger-soft px-3 py-2 text-xs text-danger"
+          >
+            {apiError}
+          </div>
+        )}
 
         <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
           Create Account

@@ -6,14 +6,15 @@ VERSE is a collaborative, AI-powered manga creation platform designed to let sol
 
 ## Creation Modes
 
-Every project explicitly enforces one of three backend-governed creation modes:
+Every project enforces one of three backend-governed creation modes:
 
-1. **Creator Mode** — Entirely manual creation. All AI creative operations disabled.
-2. **AI Assistance Mode** — AI actively assists across story and visuals. All generated outputs require human approval before becoming canon.
+1. **Creator Mode** — Entirely manual creation. All AI endpoints strictly return `403 AI_DISABLED_IN_CREATOR_MODE` and record an `AI_DENIED` audit log.
+2. **AI Assistance Mode** — AI actively assists across story and visuals. Generated outputs always require human approval.
 3. **Limited AI Assistance Mode** — Owners toggle each of the 9 individual AI capabilities on or off.
 
 ## Architecture & Documentation
 
+- [Implemented API & Env Reference (`/api/v1`)](docs/api/implemented-api-reference.md)
 - [01 — System Architecture](docs/architecture/01-system-architecture.md)
 - [02 — Screens & User Journeys](docs/architecture/02-screens-and-user-journeys.md)
 - [03 — UI/UX Design System](docs/design/03-design-system.md)
@@ -22,24 +23,46 @@ Every project explicitly enforces one of three backend-governed creation modes:
 - [06 — API Contract Plan](docs/api/06-api-contract-plan.md)
 - [07 — Repository Structure & Secret Hygiene](docs/architecture/07-repository-structure.md)
 - [08 — Phase-Wise Implementation Plan](docs/architecture/08-implementation-plan-and-risks.md)
+- [09 — Editorial Redesign Plan](docs/design/09-editorial-redesign-plan.md)
 
 ## Monorepo Structure
 
-- `apps/web` — Next.js App Router frontend (TypeScript, Tailwind CSS, Framer Motion, Zustand, TanStack Query, React Hook Form, Zod, Lucide)
-- `apps/api` — NestJS modular monolith *(Phase 2+)*
-- `services/ai-engine` — Python FastAPI AI service *(Phase 4+)*
-- `packages/shared-types` — Shared TypeScript types, enums, and policy constants
+- `apps/web` — Next.js App Router frontend (Editorial manuscript experience + creative studio)
+- `apps/api` — NestJS 11 modular monolith (Prisma 6, PostgreSQL/pgvector, Redis, RBAC, Sessions, AI Policy)
+- `packages/shared-types` — Shared TypeScript types, RBAC permission matrices, error codes, and policy constants
+- `infrastructure/docker` — PostgreSQL extension bootstrap SQL (`pgcrypto`, `citext`, `vector`)
+- `docker-compose.yml` — PostgreSQL 16 + pgvector, Redis 7, and optional MinIO profile
 
-## Local Development (Phase 1 — Frontend Foundation)
+## Local Development
 
 ```bash
+# 1. Install workspace dependencies
 npm install
+
+# 2. Configure environment (never commit .env)
+cp .env.example .env
+
+# 3. Start PostgreSQL (with pgvector) & Redis
+docker compose up -d
+
+# 4. Generate Prisma client, run migrations, and seed roles/permissions
+npm run db:generate
+npm run db:migrate:deploy
+npm run db:seed
+
+# 5. Start Core API (http://localhost:4000/api/v1) and Web (http://localhost:3000)
+npm run dev:api
 npm run dev
 ```
 
-Visit `http://localhost:3000`.
+## Verification Commands
 
-> **Note:** Phase 1 runs the frontend studio against a typed local-preview repository (`apps/web/src/lib/api/`) persisted in `localStorage` so every flow (auth, onboarding, dashboard, project creation wizard, workspace shell, theme switching) works interactively. Real NestJS + PostgreSQL persistence connects in Phase 2.
+```bash
+npm run typecheck
+npm run lint
+npm run test:api
+npm run build
+```
 
 ## Secret Hygiene
 
