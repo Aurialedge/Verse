@@ -5,7 +5,7 @@
   "description": "VERSE Core Backend Modular Monolith (NestJS + Prisma + PostgreSQL + Redis)",
   "scripts": {
     "build": "nest build",
-    "start": "node dist/main.js",
+    "start": "node dist/apps/api/src/main.js",
     "start:dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
     "test": "jest",
